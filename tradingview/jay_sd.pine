@@ -650,7 +650,7 @@ mark_target(int slot, bool is_supply, Zone z, string tag, string extra, string s
     // just outside the box's right end, extending into the right margin. Green when the trade is a go
     // the details hang down from the zone's middle and the score sits on top of them in its own color: green at the
     // GO line, yellow within 4 points of it, red below
-    label l = label.new(bar_index + 6, mid, wrap_text(zone_text(slot, is_supply, z, tag, extra, status), label_width), xloc=xloc.bar_index, style=label.style_label_upper_left, color=color.new(go ? go_color : highlight_color, 35), textcolor=color.black, size=size.small)
+    label l = label.new(bar_index + 6, mid, wrap_text(zone_text(slot, is_supply, z, tag, extra, status), label_width), xloc=xloc.bar_index, style=label.style_label_upper_left, color=color.new(go ? go_color : highlight_color, 5), textcolor=color.black, size=size.small)
     tgt_labels.push(l)
     if show_score
         color sc = not na(gx) ? #FF8C00 : total >= go_min ? #2ECC71 : total >= go_min - 4 ? #F5C542 : #FF6B6B
@@ -2295,3 +2295,19 @@ if barstate.islast
                         float edge = is_sup ? z.b.get_bottom() : z.b.get_top()
                         int w_ms = timeframe.in_seconds(slot_tf(z.slot)) * 1000
                         gap_boxes.push(box.new(z.it, math.max(gx, edge), z.it + w_ms, math.min(gx, edge), xloc=xloc.bar_time, border_color=color.new(#FF8C00, 0), border_width=2, border_style=line.style_dotted, bgcolor=color.new(#FF8C00, 80)))
+
+//-----------------------------------------------------------------------------
+// ZONE LABELS ON TOP: the target trade boxes and the higher timeframe tags are copied last, so they are drawn over the
+// trend change and daily high / low names (a later label is drawn above an earlier one) and nothing reads mixed into them
+//-----------------------------------------------------------------------------
+if barstate.islast
+    if tgt_labels.size() > 0
+        for i = 0 to tgt_labels.size() - 1
+            label old = tgt_labels.get(i)
+            tgt_labels.set(i, old.copy())
+            old.delete()
+    if htf_tags.size() > 0
+        for i = 0 to htf_tags.size() - 1
+            label old = htf_tags.get(i)
+            htf_tags.set(i, old.copy())
+            old.delete()

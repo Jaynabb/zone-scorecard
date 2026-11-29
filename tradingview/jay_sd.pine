@@ -58,7 +58,7 @@ int zz_right = input.int(2, 'Swing Confirmation Bars', minval=1, group=poi_group
 string filt_group = 'Zone Filters'
 bool use_departure = input.bool(true, 'Require Strong Departure', group=filt_group, tooltip='Keep a zone only if price left it by at least the departure multiple of the zone height within the given number of candles. This is the 2x move rule.')
 float dep_mult = input.float(1.0, 'Departure (x zone height)', minval=0.25, step=0.25, group=filt_group, tooltip='Price must travel at least this many zone heights beyond the zone edge for the zone to count. Your 2x scoring rule still applies on the scorecard; this only decides whether a zone is drawn.')
-int dep_bars = input.int(8, 'Departure Within (candles)', minval=1, maxval=20, group=filt_group, tooltip='A zone appears as soon as the impulse candle alone has departed this far, otherwise once the follow-through has, checked this many candles after the impulse.')
+int dep_bars = input.int(8, 'Departure Within (candles)', minval=1, maxval=20, group=filt_group, tooltip='A zone appears as soon as the impulse candle alone has departed this far, otherwise once the follow-through has, checked this many candles after the impulse. Under 1 hour the follow-through gets at least 20 candles (a slow breakout is still a zone), and dips back into the base before it is drawn do not count as its touch.')
 float max_height_mult = input.float(0.0, 'Max Zone Height (x typical body)', minval=0.0, step=0.5, group=filt_group, tooltip='0 = off (default): every zone is drawn however tall, and the score judges it. Set a number to skip zones taller than that many typical bodies of their own timeframe.')
 int max_touches = input.int(0, 'Remove Zone After N Touches', minval=0, group=filt_group, tooltip='A retest is price coming back into the zone after a candle closed back outside it. 0 = never remove by retests; purity is scored on the sheet instead.')
 bool one_done = input.bool(true, 'One And Done Under 1 Hour', group=filt_group, tooltip='Zones of a timeframe under 1 hour are tradable once: after price comes back for a second touch the zone is no longer a target. It stays drawn faint (Show All Valid Zones) until price closes through it. Your mentor\'s rule; on 5m backtests the first touch was the best one.')
@@ -389,8 +389,11 @@ candidate(bool is_supply, float yard) =>
     // otherwise the zone appears on the candle its follow-through completes the departure: an impulse k candles back
     // (k = 2 to dep_bars) that had not departed by the candle before and has now. Waiting the full dep_bars candles
     // showed a zone late, after its first retests had already printed
-    if use_departure and dep_bars >= 2
-        for k = 2 to dep_bars
+    // under 1 hour a slow breakout is still a zone (Jay: zones are zones on the lower timeframes no matter how long they
+    // take to break out): its follow-through gets 20 candles instead of Departure Within
+    int dep_n = timeframe.in_seconds() < 3600 ? math.max(dep_bars, 20) : dep_bars
+    if use_departure and dep_n >= 2
+        for k = 2 to dep_n
             [fk, tk, bk, lk, nk, ik, tnk, ak, ck, xk, gk, ok_, amk] = detect(is_supply, k, yard)
             if fk
                 [depk, mxk] = departs(is_supply, k, tk, bk, yard)
@@ -829,6 +832,20 @@ catch_up(array<Zone> zones, bool is_supply, int slot, float c, float h, float l,
                                 res := htf ? step(z, is_supply, slot, c[q + 1], h[q + 1], l[q + 1], time[q]) : step(z, is_supply, slot, c[q], h[q], l[q], time[q])
                                 if res > 0
                                     break
+                // under 1 hour, dips back into the base while it was still breaking out are part of the breakout, not the
+                // zone's touch (Jay, BTC 5M 59794-59874: the 15:25 dip used up the zone before it was drawn and the 16:10
+                // retest was lost to One And Done). A close through the far edge still removes it
+                if res == 0 and timeframe.in_seconds(slot_tf(slot)) < 3600
+                    z.touches := 0
+                    z.inside := false
+                    z.depth := 0.0
+                    z.d_prev := 0.0
+                    z.e_t := na
+                    z.zc_t := na
+                    z.zc_px := na
+                    z.x_t := na
+                    z.x_px := na
+                    z.retired := false
                 if res > 0
                     z.b.delete()
                     zones.remove(i)

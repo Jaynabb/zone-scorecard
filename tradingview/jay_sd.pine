@@ -1784,6 +1784,16 @@ trade_walk(Zone z, bool is_supply, int et) =>
                  state == 4 ? "TRADE DONE: stopped out (-1R)" : "TRADE DONE: breakeven stop (0R)"
     [state, txt, n, k1, ke, r_end]
 
+// Take profit cap under 1 hour: when the opposing zone is 10R or more away (or there is none; 5 to 10R holding for the
+// zone did as well, +0.15R vs +0.13R), take profit at 5R from
+// the near edge (stop at the far edge, so 1R = the zone height). lab_far_target.py, Scalping with the target 10R or more:
+// 5R +0.38R per trade (296 trades, 5 of 6 symbols positive), 5R or the 9 EMA exit first +0.35R, holding for the zone +0.03R
+tp_line(Zone z, bool is_supply, float rr) =>
+    float near = is_supply ? z.b.get_bottom() : z.b.get_top()
+    float hgt = z.b.get_top() - z.b.get_bottom()
+    float tp = near + (is_supply ? -1 : 1) * 5 * hgt
+    timeframe.in_seconds(slot_tf(z.slot)) < 3600 and hgt > 0 and (na(rr) or rr >= 10) ? "TP: 5R at " + str.tostring(tp, format.mintick) + (na(rr) ? " (no opposing zone)" : " (the opposing zone is " + str.tostring(rr, "#.#") + "R away, too far to hold for)") + ", or the 9 EMA exit if it comes first" : ""
+
 // BE and EXIT markers on the chart, cleared with the target labels
 trade_marks(bool is_supply, int state, int k1, int ke, float r_end) =>
     if state >= 2 and k1 >= 0
@@ -2064,7 +2074,7 @@ if barstate.islast
         be_now := be_now or (s_tr == 2 and s_tr_prev == 1)
         exit_now := exit_now or (s_tr >= 3 and s_tr_prev >= 1 and s_tr_prev <= 2)
         s_tr_prev := s_tr
-        mark_target(tgt_sup_slot, true, tgt_sup, tgt_sup_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + s_et + (s_trt != "" ? "\n" + s_trt : ""), s_ent, s_go, tot)
+        mark_target(tgt_sup_slot, true, tgt_sup, tgt_sup_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + s_et + (s_trt != "" ? "\n" + s_trt : "") + (tp_line(tgt_sup, true, rr) != "" ? "\n" + tp_line(tgt_sup, true, rr) : ""), s_ent, s_go, tot)
         s_json := setup_json(tgt_sup, true, tgt_sup_slot, tgt_sup_tag, tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, s_go, s_ent, s_en)
     if not na(tgt_dem)
         box opp = na
@@ -2090,7 +2100,7 @@ if barstate.islast
         be_now := be_now or (d_tr == 2 and d_tr_prev == 1)
         exit_now := exit_now or (d_tr >= 3 and d_tr_prev >= 1 and d_tr_prev <= 2)
         d_tr_prev := d_tr
-        mark_target(tgt_dem_slot, false, tgt_dem, tgt_dem_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + d_et + (d_trt != "" ? "\n" + d_trt : ""), d_ent, d_go, tot)
+        mark_target(tgt_dem_slot, false, tgt_dem, tgt_dem_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + d_et + (d_trt != "" ? "\n" + d_trt : "") + (tp_line(tgt_dem, false, rr) != "" ? "\n" + tp_line(tgt_dem, false, rr) : ""), d_ent, d_go, tot)
         d_json := setup_json(tgt_dem, false, tgt_dem_slot, tgt_dem_tag, tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, d_go, d_ent, d_en)
     if not na(tgt_sup) and not na(tgt_dem)
         float s_edge = tgt_sup.b.get_bottom()

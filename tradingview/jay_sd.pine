@@ -1539,9 +1539,13 @@ if barstate.islast
                     for tz in tgt_zones
                         if b.get_top() >= tz.b.get_bottom() and b.get_bottom() <= tz.b.get_top()
                             on_tgt := true
-                if not on_tgt
-                    bool sp = k % 2 == 0
-                    string txt = tf_name(slot_tf(int(k / 2))) + (sp ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick)
+                bool sp = k % 2 == 0
+                string txt = tf_name(slot_tf(int(k / 2))) + (sp ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick)
+                // on a target the margin holds the trade box, so the tag sits on the zone's own box instead: its top left
+                // corner for supply, bottom left for demand (Jay)
+                if on_tgt
+                    htf_tags.push(label.new(b.get_left(), sp ? b.get_top() : b.get_bottom(), txt, xloc=xloc.bar_time, style=sp ? label.style_label_lower_left : label.style_label_upper_left, color=color.new(color.black, 25), textcolor=sp ? #FF5252 : #2ECC71, size=size.small))
+                else
                     htf_tags.push(label.new(bar_index + 6, (b.get_top() + b.get_bottom()) / 2, txt, xloc=xloc.bar_index, style=label.style_label_left, color=color.new(color.black, 25), textcolor=sp ? #FF5252 : #2ECC71, size=size.small))
         // hide the others and take them off the drawn list (no ALSO HERE, no gap marks)
         for i = drawn_b.size() - 1 to 0
@@ -1908,18 +1912,6 @@ tp_line(Zone z, bool is_supply, float rr) =>
     float tp = near + (is_supply ? -1 : 1) * 5 * hgt
     timeframe.in_seconds(slot_tf(z.slot)) < 3600 and hgt > 0 and (na(rr) or rr >= 10) ? "TP: 5R at " + str.tostring(tp, format.mintick) + (na(rr) ? " (no opposing zone)" : " (the opposing zone is " + str.tostring(rr, "#.#") + "R away, too far to hold for)") + ", or the 9 EMA exit if it comes first" : ""
 
-// The higher timeframe zones drawn on top of a target zone (they get no tag of their own, the trade box names them):
-// timeframe, side and range of each, so the stacked boxes behind the target can be read (Jay)
-also_line(Zone z) =>
-    string txt = ""
-    if drawn_b.size() > 0
-        for i = 0 to drawn_b.size() - 1
-            int k = drawn_k.get(i)
-            box b = drawn_b.get(i)
-            if k >= 2 and drawn_full.get(i) and b.get_top() >= z.b.get_bottom() and b.get_bottom() <= z.b.get_top()
-                txt += (txt == "" ? "ALSO HERE: " : " | ") + tf_name(slot_tf(int(k / 2))) + (k % 2 == 0 ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick)
-    txt
-
 // BE and EXIT markers on the chart, cleared with the target labels
 trade_marks(bool is_supply, int state, int k1, int ke, float r_end) =>
     if state >= 2 and k1 >= 0
@@ -2235,7 +2227,7 @@ if barstate.islast
         be_now := be_now or (s_tr == 2 and s_tr_prev == 1)
         exit_now := exit_now or (s_tr >= 3 and s_tr_prev >= 1 and s_tr_prev <= 2)
         s_tr_prev := s_tr
-        mark_target(tgt_sup_slot, true, tgt_sup, tgt_sup_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + s_et + (s_trt != "" ? "\n" + s_trt : "") + (tp_line(tgt_sup, true, rr) != "" ? "\n" + tp_line(tgt_sup, true, rr) : "") + (lvl_line(tgt_sup, true, rr) != "" ? "\n" + lvl_line(tgt_sup, true, rr) : "") + (also_line(tgt_sup) != "" ? "\n" + also_line(tgt_sup) : ""), s_ent, s_go, tot)
+        mark_target(tgt_sup_slot, true, tgt_sup, tgt_sup_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + s_et + (s_trt != "" ? "\n" + s_trt : "") + (tp_line(tgt_sup, true, rr) != "" ? "\n" + tp_line(tgt_sup, true, rr) : "") + (lvl_line(tgt_sup, true, rr) != "" ? "\n" + lvl_line(tgt_sup, true, rr) : ""), s_ent, s_go, tot)
         s_json := setup_json(tgt_sup, true, tgt_sup_slot, tgt_sup_tag, tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, s_go, s_ent, s_en)
     if not na(tgt_dem)
         box opp = na
@@ -2261,7 +2253,7 @@ if barstate.islast
         be_now := be_now or (d_tr == 2 and d_tr_prev == 1)
         exit_now := exit_now or (d_tr >= 3 and d_tr_prev >= 1 and d_tr_prev <= 2)
         d_tr_prev := d_tr
-        mark_target(tgt_dem_slot, false, tgt_dem, tgt_dem_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + d_et + (d_trt != "" ? "\n" + d_trt : "") + (tp_line(tgt_dem, false, rr) != "" ? "\n" + tp_line(tgt_dem, false, rr) : "") + (lvl_line(tgt_dem, false, rr) != "" ? "\n" + lvl_line(tgt_dem, false, rr) : "") + (also_line(tgt_dem) != "" ? "\n" + also_line(tgt_dem) : ""), d_ent, d_go, tot)
+        mark_target(tgt_dem_slot, false, tgt_dem, tgt_dem_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + d_et + (d_trt != "" ? "\n" + d_trt : "") + (tp_line(tgt_dem, false, rr) != "" ? "\n" + tp_line(tgt_dem, false, rr) : "") + (lvl_line(tgt_dem, false, rr) != "" ? "\n" + lvl_line(tgt_dem, false, rr) : ""), d_ent, d_go, tot)
         d_json := setup_json(tgt_dem, false, tgt_dem_slot, tgt_dem_tag, tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, d_go, d_ent, d_en)
     if not na(tgt_sup) and not na(tgt_dem)
         float s_edge = tgt_sup.b.get_bottom()

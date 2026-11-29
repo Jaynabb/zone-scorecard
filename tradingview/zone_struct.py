@@ -118,6 +118,9 @@ def zones(df, max_base=12, dep_bars=8, pause_run=None):
             yard = np.median(body[max(0, i - 20):i])
             dep = (btm - l[seg].min()) if sup else (h[seg].max() - top)
             pause = bool((body[b] < 0.5 * rng[b]).any()) or (pause_run == 'check' and run_pause)
+            # a one candle base that is small next to both legs (body at most a third of the move in's and of the move
+            # out's) is a pause too, even when it is mostly body (Jay, BTC 5M 2026-11-29 13:20 red candle between two legs up)
+            if not pause and len(b) == 1 and f0 >= 0 and body[b[0]] <= body[f0] / 3 and body[b[0]] <= body[i] / 3: pause = True
             # a real move: price leaves by at least 1.5 normal candles (median body of the last 20), and the base has a
             # pause candle (body under half its range): a turn made only of travelling candles is not a base
             if dep < 1.5 * yard or not pause: continue

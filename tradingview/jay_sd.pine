@@ -315,6 +315,13 @@ detect(bool is_supply, int k, float yard) =>
             w_lo := na(w_lo) ? low[q] : math.min(w_lo, low[q])
             if math.abs(close[q] - open[q]) < 0.5 * (high[q] - low[q])
                 pause := true
+        // a one candle base that is small next to both legs (body at most a third of the move in's and of the move out's)
+        // is a pause too, even when it is mostly body (Jay, BTC 5M 2026-11-29 13:20 red candle between two legs up,
+        // 60304.61-60361.77; zone_struct.py, all 20 marked zones pass)
+        if not pause and first == k + 1 and not na(close[first + 1])
+            float b1 = math.abs(close[first] - open[first])
+            if b1 <= math.abs(close[first + 1] - open[first + 1]) / 3 and b1 <= math.abs(close[k] - open[k]) / 3
+                pause := true
         // the candle right before the move out is base only if it is not itself travelling against the rest of the
         // base (then the move out started there: BTC 5M 06:20 under the 05:55-06:15 supply)
         bool last_moves = false

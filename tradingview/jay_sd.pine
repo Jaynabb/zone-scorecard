@@ -288,6 +288,19 @@ detect(bool is_supply, int k, float yard) =>
             if is_supply ? high[q] > high[w_off] : low[q] < low[w_off]
                 w_off := q
         int first = math.max(e_off, w_off)
+        // a pause candle (body under half its range) right before the turn, straight after a strong move in (body most of
+        // its range, at least 3x the pause candle's), stays in the base when its range overlaps the next candle's by a
+        // quarter: it is the pause, not the move in (Jay, BTC 1H 2026-11-29 04:00 doji after the 03:00 drop, 58194-58668;
+        // zone_struct.py, all 19 marked zones pass)
+        int pq = first + 1
+        if pq <= k + base_max and not na(close[pq + 1])
+            float rp = math.max(high[pq] - low[pq], syminfo.mintick)
+            float rf = math.max(high[first] - low[first], syminfo.mintick)
+            float ovp = math.min(high[pq], high[first]) - math.max(low[pq], low[first])
+            float bp = math.abs(close[pq] - open[pq])
+            float bprev = math.abs(close[pq + 1] - open[pq + 1])
+            if bp < 0.5 * rp and ovp >= 0.25 * math.min(rp, rf) and bprev >= 0.45 * (high[pq + 1] - low[pq + 1]) and bprev >= 3 * bp
+                first := pq
         float b_hi = na
         float b_lo = na
         float w_hi = na

@@ -55,6 +55,18 @@ def zones(df, max_base=12, dep_bars=8, pause_run=None):
             e = int(np.argmax(bhi[bb])) if sup else int(np.argmin(blo[bb]))
             w = int(np.argmax(h[bb])) if sup else int(np.argmin(l[bb]))
             b = list(bb[min(e, w):])
+            # a pause candle (body under half its range) right before the turn, straight after the move in, stays in the base
+            # when it sits side by side with the candle after it (ranges overlap by a quarter): it is the pause, not the move in (Jay, BTC 1H
+            # 2026-11-29 04:00 doji after the 03:00 drop, base 58194-58668)
+            while b[0] - 1 >= 0 and len(b) < max_base:
+                k = b[0] - 1; j = b[0]
+                ov = min(h[k], h[j]) - max(l[k], l[j])
+                # ... and only the first candle after the move in: the candle before it is a strong travelling candle
+                # (body most of its range, at least 3x this pause candle's body)
+                strong_prev = k - 1 >= 0 and body[k - 1] >= 0.45 * rng[k - 1] and body[k - 1] >= 3 * body[k]
+                if not (body[k] < 0.5 * rng[k] and ov >= 0.25 * min(rng[k], rng[j]) and strong_prev): break
+                b.insert(0, k)
+                break
             run_pause = bool((body[bb] < 0.5 * rng[bb]).any())
             if pause_run == 'extend' and not (body[np.array(b)] < 0.5 * rng[np.array(b)]).any() and run_pause:
                 pz = [q for q in bb if body[q] < 0.5 * rng[q] and q < b[0]]

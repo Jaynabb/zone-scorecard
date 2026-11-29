@@ -37,7 +37,8 @@ bool new_m = timeframe.change(TF2)
 // Readable names: DAILY, WEEKLY, MONTHLY, 4H, 15M ...
 tf_name(string tf) =>
     int sec = timeframe.in_seconds(tf)
-    sec == timeframe.in_seconds("D") ? "DAILY" : sec == timeframe.in_seconds("W") ? "WEEKLY" : sec == timeframe.in_seconds("M") ? "MONTHLY" : sec % 3600 == 0 ? str.tostring(sec / 3600) + "H" : str.tostring(sec / 60) + "M"
+    int mo = timeframe.in_seconds("M")
+    sec == timeframe.in_seconds("D") ? "DAILY" : sec == timeframe.in_seconds("W") ? "WEEKLY" : sec == mo ? "MONTHLY" : sec % mo == 0 ? str.tostring(sec / mo) + " MONTH" : sec % 604800 == 0 ? str.tostring(sec / 604800) + "W" : sec % 86400 == 0 ? str.tostring(sec / 86400) + "D" : sec % 3600 == 0 ? str.tostring(sec / 3600) + "H" : str.tostring(sec / 60) + "M"
 
 // Short tags for the backing suffix: +W, +M, +4H ...
 tf_tag(string tf) =>
@@ -1590,8 +1591,9 @@ trend_line(string nm, int st, float cp, float sh1, float sh2, float sl1, float s
 [l_st, l_cp, l_sh1, l_sh2, l_sl1, l_sl2, l_cons] = request.security(syminfo.tickerid, TF0, trend_pack(), lookahead=timeframe.in_seconds(TF0) > chart_sec ? barmerge.lookahead_on : barmerge.lookahead_off)
 // the High timeframe trend, shown above the others for the bigger picture (not scored)
 [ht_st, ht_cp, ht_sh1, ht_sh2, ht_sl1, ht_sl2, ht_cons] = request.security(syminfo.tickerid, TF2, trend_pack(), lookahead=timeframe.in_seconds(TF2) > chart_sec ? barmerge.lookahead_on : barmerge.lookahead_off)
-// Auto on a 5 minute chart: the 15 minute trend too, between the 30M and the 5M rows (Jay; shown, not scored)
-string XTF = use_auto and chart_sec == 300 ? '15' : ''
+// Auto: a fourth trend row between the chart timeframe and the Mid (Jay; shown, not scored): 1m 3M, 3m 5M, 5m 15M,
+// 15m 30M, 30m 1H, 1H 2H, 2H 4H, 4H 12H, D 3D, W 2W
+string XTF = not use_auto ? '' : chart_sec <= 60 ? '3' : chart_sec <= 180 ? '5' : chart_sec <= 300 ? '15' : chart_sec <= 900 ? '30' : chart_sec <= 1800 ? '60' : chart_sec <= 3600 ? '120' : chart_sec <= 7200 ? '240' : chart_sec <= 14400 ? '720' : chart_sec <= 86400 ? '3D' : chart_sec <= 604800 ? '2W' : '6M'
 [x_st, x_cp, x_sh1, x_sh2, x_sl1, x_sl2, x_cons] = request.security(syminfo.tickerid, XTF == '' ? timeframe.period : XTF, trend_pack(), lookahead=XTF != '' ? barmerge.lookahead_on : barmerge.lookahead_off)
 // the chart's own timeframe trend, shown when the chart is not one of the style's timeframes (not scored)
 [c_tst, c_tcp, c_tsh1, c_tsh2, c_tsl1, c_tsl2, c_tcons] = request.security(syminfo.tickerid, timeframe.period, trend_pack())

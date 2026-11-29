@@ -139,6 +139,17 @@ for f in sorted(glob.glob(os.path.join(D, "*_*.csv"))):
                     if cross and not retest and ((l[i] <= lv) if d == 1 else (h[i] >= lv)): retest = True
                 r.update(reach=reach, cross=cross, retest=retest)
                 r["TPL"] = walk(o, h, l, c, e9, je, e, d, stop, lv, fo)[0] if dist >= 1 else R
+                # a near level (within 1R, 2R on Scalping): skip the touch and enter on the first close through the level
+                # instead (within 50 candles, cancelled if the stop is hit first), same stop and target, R on the new risk
+                if dist < (2 if style == "Scalping" else 1):
+                    r["WAIT"] = 0.0; r["wait_fill"] = False
+                    for i in range(je, min(je + 50, len(c) - 1)):
+                        if (l[i] <= stop) if d == 1 else (h[i] >= stop): break
+                        if (c[i] - lv) * d > 0:
+                            if (tp - c[i]) * d > 0:
+                                rw, _ = walk(o, h, l, c, e9, i + 1, c[i], d, stop, tp, None)
+                                r["WAIT"] = rw; r["wait_fill"] = True; r["wait_x"] = (c[i] - stop) * d / risk
+                            break
             else:
                 r["TPL"] = R
             rows.append(r)
@@ -165,6 +176,11 @@ rc = lv[lv.reach]
 print(rc.groupby(["style", "bucket"], observed=True).cross.mean().round(2).unstack())
 print("\n5) Take profit at the nearest level when it is 1R+ away (TPL) vs the live plan, trades with a level in the path")
 print(lv.groupby("style")[["R", "TPL"]].mean().round(3).assign(n=lv.groupby("style").size()))
+print("\n7) Near level (within 1R, 2R on Scalping): take the touch anyway / pass / wait for a close through the level")
+nr = lv[lv.WAIT.notna()].copy(); nr["wait_fill"] = nr.wait_fill.astype(bool)
+print(nr.groupby("style").apply(lambda g: pd.Series(dict(n=len(g), take=g.R.mean(), pass_=0.0, wait_per_setup=g.WAIT.mean(),
+      filled=g.wait_fill.mean(), wait_per_fill=g[g.wait_fill].WAIT.mean(), wait_win=(g[g.wait_fill].WAIT > 0).mean(),
+      stop_x=g[g.wait_fill].wait_x.median()))).round(2).to_string())
 print("\n6) A level just behind the entry (within 1R on the stop side), mean R (n)")
 for k in ("own", "mid", "high", "lower"):
     col = "behind_" + k

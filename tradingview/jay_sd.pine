@@ -1590,6 +1590,9 @@ trend_line(string nm, int st, float cp, float sh1, float sh2, float sl1, float s
 [l_st, l_cp, l_sh1, l_sh2, l_sl1, l_sl2, l_cons] = request.security(syminfo.tickerid, TF0, trend_pack(), lookahead=timeframe.in_seconds(TF0) > chart_sec ? barmerge.lookahead_on : barmerge.lookahead_off)
 // the High timeframe trend, shown above the others for the bigger picture (not scored)
 [ht_st, ht_cp, ht_sh1, ht_sh2, ht_sl1, ht_sl2, ht_cons] = request.security(syminfo.tickerid, TF2, trend_pack(), lookahead=timeframe.in_seconds(TF2) > chart_sec ? barmerge.lookahead_on : barmerge.lookahead_off)
+// Auto on a 5 minute chart: the 15 minute trend too, between the 30M and the 5M rows (Jay; shown, not scored)
+string XTF = use_auto and chart_sec == 300 ? '15' : ''
+[x_st, x_cp, x_sh1, x_sh2, x_sl1, x_sl2, x_cons] = request.security(syminfo.tickerid, XTF == '' ? timeframe.period : XTF, trend_pack(), lookahead=XTF != '' ? barmerge.lookahead_on : barmerge.lookahead_off)
 // the chart's own timeframe trend, shown when the chart is not one of the style's timeframes (not scored)
 [c_tst, c_tcp, c_tsh1, c_tsh2, c_tsl1, c_tsl2, c_tcons] = request.security(syminfo.tickerid, timeframe.period, trend_pack())
 // the High timeframe fib range, scored by the Range check
@@ -1802,25 +1805,29 @@ trade_marks(bool is_supply, int state, int k1, int ke, float r_end) =>
         string t = state == 3 ? "EXIT " + (r_end >= 0 ? "+" : "") + str.tostring(r_end, "#.#") + "R" : state == 4 ? "STOP -1R" : "BE 0R"
         tgt_labels.push(label.new(bar_index - ke, is_supply ? high[ke] : low[ke], t, style=is_supply ? label.style_label_down : label.style_label_up, color=color.new(color.white, 100), textcolor=state == 3 and r_end > 0 ? color.new(#2ECC71, 0) : color.new(#FF6B6B, 0), size=size.small))
 
-var table trend_box = table.new(position.top_right, 1, 6, bgcolor=color.new(color.black, 25), border_width=1, border_color=color.new(color.white, 60))
+var table trend_box = table.new(position.top_right, 1, 7, bgcolor=color.new(color.black, 25), border_width=1, border_color=color.new(color.white, 60))
 if barstate.islast and show_trend
     if timeframe.in_seconds(TF2) != timeframe.in_seconds(trend_tf)
         trend_box.cell(0, 0, trend_line(tf_name(TF2), ht_st, ht_cp, ht_sh1, ht_sh2, ht_sl1, ht_sl2, ht_cons), text_color=color.new(color.white, 15), text_size=size.tiny, text_halign=text.align_left)
     else
         trend_box.cell(0, 0, "", text_size=size.tiny)
     trend_box.cell(0, 1, trend_line(tf_name(trend_tf), t_st, t_cp, t_sh1, t_sh2, t_sl1, t_sl2, t_cons), text_color=color.white, text_size=size.tiny, text_halign=text.align_left)
-    if timeframe.in_seconds(trend_tf) != timeframe.in_seconds(TF0)
-        trend_box.cell(0, 2, trend_line(tf_name(TF0), l_st, l_cp, l_sh1, l_sh2, l_sl1, l_sl2, l_cons), text_color=color.new(color.white, 30), text_size=size.tiny, text_halign=text.align_left)
+    if XTF != ''
+        trend_box.cell(0, 2, trend_line(tf_name(XTF), x_st, x_cp, x_sh1, x_sh2, x_sl1, x_sl2, x_cons), text_color=color.new(color.white, 15), text_size=size.tiny, text_halign=text.align_left)
     else
         trend_box.cell(0, 2, "", text_size=size.tiny)
-    // the Low timeframe far below the chart (Scalping on a Daily chart) means hundreds of candles per bar: slow and coarse
-    if show_c
-        trend_box.cell(0, 3, trend_line(tf_name(timeframe.period), c_tst, c_tcp, c_tsh1, c_tsh2, c_tsl1, c_tsl2, c_tcons), text_color=color.new(color.white, 30), text_size=size.tiny, text_halign=text.align_left)
+    if timeframe.in_seconds(trend_tf) != timeframe.in_seconds(TF0)
+        trend_box.cell(0, 3, trend_line(tf_name(TF0), l_st, l_cp, l_sh1, l_sh2, l_sl1, l_sl2, l_cons), text_color=color.new(color.white, 30), text_size=size.tiny, text_halign=text.align_left)
     else
         trend_box.cell(0, 3, "", text_size=size.tiny)
-    trend_box.cell(0, 4, "EMA SIGNAL: " + ema_sig_s(), text_color=ema_sig == 1 ? color.new(#2ECC71, 10) : ema_sig == -1 ? color.new(#FF6B6B, 10) : color.new(color.white, 30), text_size=size.tiny, text_halign=text.align_left)
+    // the Low timeframe far below the chart (Scalping on a Daily chart) means hundreds of candles per bar: slow and coarse
+    if show_c
+        trend_box.cell(0, 4, trend_line(tf_name(timeframe.period), c_tst, c_tcp, c_tsh1, c_tsh2, c_tsl1, c_tsl2, c_tcons), text_color=color.new(color.white, 30), text_size=size.tiny, text_halign=text.align_left)
+    else
+        trend_box.cell(0, 4, "", text_size=size.tiny)
+    trend_box.cell(0, 5, "EMA SIGNAL: " + ema_sig_s(), text_color=ema_sig == 1 ? color.new(#2ECC71, 10) : ema_sig == -1 ? color.new(#FF6B6B, 10) : color.new(color.white, 30), text_size=size.tiny, text_halign=text.align_left)
     if timeframe.in_seconds(TF0) * 100 < chart_sec
-        trend_box.cell(0, 5, "Chart timeframe is far above the Low timeframe (" + tf_name(TF0) + "). Drop the chart to " + tf_name(TF1) + " or lower for reliable zones.", text_color=color.orange, text_size=size.tiny, text_halign=text.align_left)
+        trend_box.cell(0, 6, "Chart timeframe is far above the Low timeframe (" + tf_name(TF0) + "). Drop the chart to " + tf_name(TF1) + " or lower for reliable zones.", text_color=color.orange, text_size=size.tiny, text_halign=text.align_left)
 
 // Trend change lines (Jay): the prices from the readout, drawn across the chart with a tag on the price scale.
 // Returns [up price, down price]: the close above / trade above that makes it UP, the close below / trade below that makes it DOWN

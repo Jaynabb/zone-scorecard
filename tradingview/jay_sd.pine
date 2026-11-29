@@ -194,10 +194,6 @@ var array<int> tgt_slots = array.new<int>()
 // is hidden only when the lower timeframe box is actually on the chart
 var array<box> drawn_b = array.new<box>()
 var array<label> htf_tags = array.new<label>()
-// the color each drawn higher timeframe zone got (matched by its top and bottom), for the ALSO HERE line
-var array<float> htf_ct = array.new<float>()
-var array<float> htf_cbt = array.new<float>()
-var array<string> htf_cn = array.new<string>()
 var array<int> drawn_k = array.new<int>()
 var array<bool> drawn_full = array.new<bool>()
 // record of zone breaks: bar time and key (slot * 2 + side), so a new zone can tell whether its move out broke an opposing zone
@@ -1510,35 +1506,34 @@ if barstate.islast
     // the target's trade box already names it (+1H)
     while htf_tags.size() > 0
         htf_tags.pop().delete()
-    htf_ct.clear()
-    htf_cbt.clear()
-    htf_cn.clear()
-    // each higher timeframe zone is an outline only, in its own color, and its tag is written in that color, so stacked
-    // zones can be told apart by their edges (Jay). Supply warm colors, demand cool, in order of drawing
-    array<color> pal_s = array.from(#FF5252, #FF9800, #E040FB, #FFEB3B, #FF80AB, #B388FF)
-    array<string> nm_s = array.from("red", "orange", "magenta", "yellow", "pink", "purple")
-    array<color> pal_d = array.from(#00E676, #00E5FF, #2979FF, #C6FF00, #1DE9B6, #FFFFFF)
-    array<string> nm_d = array.from("green", "cyan", "blue", "lime", "teal", "white")
-    int ns = 0
-    int nd = 0
+    // one higher timeframe zone per side (Jay): the nearest to price (supply above, demand below, a zone holding price
+    // counts as zero); of the zones overlapping that one, the biggest. The rest stay hidden until price moves and another
+    // becomes the nearest, the way the entry targets shift
     if use_auto and show_htf and drawn_b.size() > 0
+        array<int> keep = array.from(-1, -1)
+        for sd = 0 to 1
+            float bd = na
+            int bi = -1
+            for i = 0 to drawn_b.size() - 1
+                int k = drawn_k.get(i)
+                if k >= 2 and k % 2 == sd
+                    box b = drawn_b.get(i)
+                    float d = sd == 0 ? (b.get_bottom() > close ? b.get_bottom() - close : b.get_top() >= close ? 0.0 : na) : (b.get_top() < close ? close - b.get_top() : b.get_bottom() <= close ? 0.0 : na)
+                    if not na(d) and (na(bd) or d < bd)
+                        bd := d
+                        bi := i
+            if bi >= 0
+                box nb = drawn_b.get(bi)
+                for i = 0 to drawn_b.size() - 1
+                    int k = drawn_k.get(i)
+                    box b = drawn_b.get(i)
+                    if k >= 2 and k % 2 == sd and b.get_top() >= nb.get_bottom() and b.get_bottom() <= nb.get_top() and b.get_top() - b.get_bottom() > drawn_b.get(bi).get_top() - drawn_b.get(bi).get_bottom()
+                        bi := i
+                keep.set(sd, bi)
         for i = 0 to drawn_b.size() - 1
             int k = drawn_k.get(i)
-            if k >= 2 and drawn_full.get(i)
+            if k >= 2 and i == keep.get(k % 2)
                 box b = drawn_b.get(i)
-                bool spz = k % 2 == 0
-                int ci = spz ? ns % 6 : nd % 6
-                color zc = spz ? pal_s.get(ci) : pal_d.get(ci)
-                if spz
-                    ns += 1
-                else
-                    nd += 1
-                b.set_bgcolor(color.new(zc, 100))
-                b.set_border_color(zc)
-                b.set_border_width(2)
-                htf_ct.push(b.get_top())
-                htf_cbt.push(b.get_bottom())
-                htf_cn.push(spz ? nm_s.get(ci) : nm_d.get(ci))
                 bool on_tgt = false
                 if tgt_zones.size() > 0
                     for tz in tgt_zones
@@ -1547,7 +1542,18 @@ if barstate.islast
                 if not on_tgt
                     bool sp = k % 2 == 0
                     string txt = tf_name(slot_tf(int(k / 2))) + (sp ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick)
-                    htf_tags.push(label.new(bar_index + 6, (b.get_top() + b.get_bottom()) / 2, txt, xloc=xloc.bar_index, style=label.style_label_left, color=color.new(color.black, 25), textcolor=zc, size=size.small))
+                    htf_tags.push(label.new(bar_index + 6, (b.get_top() + b.get_bottom()) / 2, txt, xloc=xloc.bar_index, style=label.style_label_left, color=color.new(color.black, 25), textcolor=sp ? #FF5252 : #2ECC71, size=size.small))
+        // hide the others and take them off the drawn list (no ALSO HERE, no gap marks)
+        for i = drawn_b.size() - 1 to 0
+            int k = drawn_k.get(i)
+            if k >= 2 and i != keep.get(k % 2)
+                box b = drawn_b.get(i)
+                b.set_bgcolor(color.new(color.black, 100))
+                b.set_border_color(color.new(color.black, 100))
+                b.set_text("")
+                drawn_b.remove(i)
+                drawn_k.remove(i)
+                drawn_full.remove(i)
 
 //-----------------------------------------------------------------------------
 // TREND STATE
@@ -1911,13 +1917,7 @@ also_line(Zone z) =>
             int k = drawn_k.get(i)
             box b = drawn_b.get(i)
             if k >= 2 and drawn_full.get(i) and b.get_top() >= z.b.get_bottom() and b.get_bottom() <= z.b.get_top()
-                string cn = ""
-                if htf_ct.size() > 0
-                    for j = 0 to htf_ct.size() - 1
-                        if htf_ct.get(j) == b.get_top() and htf_cbt.get(j) == b.get_bottom()
-                            cn := " (" + htf_cn.get(j) + ")"
-                            break
-                txt += (txt == "" ? "ALSO HERE: " : " | ") + tf_name(slot_tf(int(k / 2))) + (k % 2 == 0 ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick) + cn
+                txt += (txt == "" ? "ALSO HERE: " : " | ") + tf_name(slot_tf(int(k / 2))) + (k % 2 == 0 ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick)
     txt
 
 // BE and EXIT markers on the chart, cleared with the target labels

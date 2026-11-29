@@ -2025,7 +2025,7 @@ if barstate.islast
                     for q = k + 1 to 7
                         if tl_px.get(q) == v
                             txt += " / " + tl_nm.get(q)
-                tl_labels.push(label.new(bar_index + 5, v, txt + " " + str.tostring(v, format.mintick), style=label.style_label_lower_right, color=color.new(color.black, 30), textcolor=k % 2 == 0 ? tl_col_up : tl_col_dn, size=size.small))
+                tl_labels.push(label.new(bar_index + 6, v, txt + " " + str.tostring(v, format.mintick), style=label.style_label_lower_left, color=color.new(color.black, 30), textcolor=k % 2 == 0 ? tl_col_up : tl_col_dn, size=size.small))
 
 //-----------------------------------------------------------------------------
 // SETUP SCORE AND ALERTS
@@ -2410,7 +2410,7 @@ if barstate.islast
                 dhl_lines.push(line.new(t0, v, t_end, v, xloc=xloc.bar_time, extend=extend.both, color=lc, width=na(hit) ? 2 : 1, style=today ? line.style_dashed : na(hit) ? line.style_solid : line.style_dotted))
                 // the name sits under the line at its right end (the trend change names sit above), text running left
                 string nm = tag + day + (side == 0 ? " HIGH " : " LOW ") + str.tostring(v, format.mintick) + (na(hit) ? "" : " (taken)")
-                dhl_labels.push(label.new(t_end, v, nm, xloc=xloc.bar_time, style=label.style_label_upper_right, color=color.new(color.black, 30), textcolor=lc, size=size.small))
+                dhl_labels.push(label.new(t_end + timeframe.in_seconds() * 1000, v, nm, xloc=xloc.bar_time, style=label.style_label_upper_left, color=color.new(color.black, 30), textcolor=lc, size=size.small))
 // price scale tags for today's and yesterday's high and low
 float yd_hi = dh_px.size() > 0 ? dh_px.last() : na
 float yd_lo = dl_px.size() > 0 ? dl_px.last() : na

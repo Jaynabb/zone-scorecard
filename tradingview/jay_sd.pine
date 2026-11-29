@@ -1845,6 +1845,34 @@ plot(show_tlines and tl_low_own ? tll_up : na, 'Low TF UP price', color=tl_col_u
 plot(show_tlines and tl_low_own ? tll_dn : na, 'Low TF DOWN price', color=tl_col_dn, linewidth=1, trackprice=false, show_last=1, display=display.pane + display.price_scale)
 plot(show_tlines and tl_chart_own ? tlc_up : na, 'Chart TF UP price', color=tl_col_up, linewidth=1, trackprice=false, show_last=1, display=display.pane + display.price_scale)
 plot(show_tlines and tl_chart_own ? tlc_dn : na, 'Chart TF DOWN price', color=tl_col_dn, linewidth=1, trackprice=false, show_last=1, display=display.pane + display.price_scale)
+// The nearest trend change level between a target zone's entry edge and its exit (the opposing zone, or 5R when that is
+// missing or, under 1 hour, 10R+ away), in R of the zone height. lab_trend_levels.py: a level within 1R of the entry
+// (2R under 1 hour) made the trade about breakeven (Scalping +0.03R, Day +0.02R, Swing -0.00R) and waiting for a close
+// through it did no better; further out it did no harm. At the level about half close through: a close through paid
+// +2 to +4R (a retest after it still +0.7 to +2.8R), a tag without a close through is how these trades lose
+lvl_line(Zone z, bool is_supply, float rr) =>
+    float hgt = z.b.get_top() - z.b.get_bottom()
+    float near = is_supply ? z.b.get_bottom() : z.b.get_top()
+    int d = is_supply ? -1 : 1
+    bool scalp = timeframe.in_seconds(slot_tf(z.slot)) < 3600
+    float tr = na(rr) or (scalp and rr >= 10) ? 5.0 : rr
+    array<float> px = array.from(tlh_up, tlh_dn, tlm_up, tlm_dn, tl_low_own ? tll_up : na, tl_low_own ? tll_dn : na, tl_chart_own ? tlc_up : na, tl_chart_own ? tlc_dn : na)
+    array<string> nm = array.from(tf_name(TF2) + " UP", tf_name(TF2) + " DOWN", tf_name(trend_tf) + " UP", tf_name(trend_tf) + " DOWN", tf_name(TF0) + " UP", tf_name(TF0) + " DOWN", tf_name(timeframe.period) + " UP", tf_name(timeframe.period) + " DOWN")
+    float best = na
+    string bn = ""
+    float bp = na
+    if hgt > 0
+        for k = 0 to 7
+            float v = px.get(k)
+            if not na(v)
+                float dist = (v - near) * d / hgt
+                if dist > 0 and dist < tr and (na(best) or dist < best)
+                    best := dist
+                    bn := nm.get(k)
+                    bp := v
+    float thr = scalp ? 2.0 : 1.0
+    na(best) ? "" : "LEVEL: " + bn + " " + str.tostring(bp, format.mintick) + " is " + str.tostring(best, "#.#") + "R into the path" + (best < thr ? " (within " + str.tostring(thr, "#") + "R: these trades average about breakeven, pass or size down)" : "") + " | a close through it is the hold signal"
+
 // names on the lines (plot titles cannot carry the timeframe), right of the last candle
 var array<label> tl_labels = array.new<label>()
 // the dotted line across the chart for each level that exists now. Drawn here rather than with trackprice: trackprice
@@ -2076,7 +2104,7 @@ if barstate.islast
         be_now := be_now or (s_tr == 2 and s_tr_prev == 1)
         exit_now := exit_now or (s_tr >= 3 and s_tr_prev >= 1 and s_tr_prev <= 2)
         s_tr_prev := s_tr
-        mark_target(tgt_sup_slot, true, tgt_sup, tgt_sup_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + s_et + (s_trt != "" ? "\n" + s_trt : "") + (tp_line(tgt_sup, true, rr) != "" ? "\n" + tp_line(tgt_sup, true, rr) : ""), s_ent, s_go, tot)
+        mark_target(tgt_sup_slot, true, tgt_sup, tgt_sup_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + s_et + (s_trt != "" ? "\n" + s_trt : "") + (tp_line(tgt_sup, true, rr) != "" ? "\n" + tp_line(tgt_sup, true, rr) : "") + (lvl_line(tgt_sup, true, rr) != "" ? "\n" + lvl_line(tgt_sup, true, rr) : ""), s_ent, s_go, tot)
         s_json := setup_json(tgt_sup, true, tgt_sup_slot, tgt_sup_tag, tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, s_go, s_ent, s_en)
     if not na(tgt_dem)
         box opp = na
@@ -2102,7 +2130,7 @@ if barstate.islast
         be_now := be_now or (d_tr == 2 and d_tr_prev == 1)
         exit_now := exit_now or (d_tr >= 3 and d_tr_prev >= 1 and d_tr_prev <= 2)
         d_tr_prev := d_tr
-        mark_target(tgt_dem_slot, false, tgt_dem, tgt_dem_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + d_et + (d_trt != "" ? "\n" + d_trt : "") + (tp_line(tgt_dem, false, rr) != "" ? "\n" + tp_line(tgt_dem, false, rr) : ""), d_ent, d_go, tot)
+        mark_target(tgt_dem_slot, false, tgt_dem, tgt_dem_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + d_et + (d_trt != "" ? "\n" + d_trt : "") + (tp_line(tgt_dem, false, rr) != "" ? "\n" + tp_line(tgt_dem, false, rr) : "") + (lvl_line(tgt_dem, false, rr) != "" ? "\n" + lvl_line(tgt_dem, false, rr) : ""), d_ent, d_go, tot)
         d_json := setup_json(tgt_dem, false, tgt_dem_slot, tgt_dem_tag, tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, d_go, d_ent, d_en)
     if not na(tgt_sup) and not na(tgt_dem)
         float s_edge = tgt_sup.b.get_bottom()

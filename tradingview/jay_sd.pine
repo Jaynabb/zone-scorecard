@@ -2320,6 +2320,34 @@ if barstate.islast
             color col = lv == 1.0 ? color.new(#FF6B6B, 0) : lv == 0.0 ? color.new(#2ECC71, 0) : color.new(#F5C542, 0)
             fib_lines.push(box.new(t0, p, t1, p, xloc=xloc.bar_time, border_color=col, border_width=lv == 0.0 or lv == 1.0 ? 4 : 3, border_style=line.style_solid, bgcolor=color.new(col, 100)))
             fib_labels.push(label.new(t0, p, tf_name(TF2) + " " + str.tostring(lv * 100, "#") + "%" + (lv == 1.0 ? " (" + rg_hi_nm + " " + str.tostring(rg_hi, format.mintick) + ")" : lv == 0.0 ? " (" + rg_lo_nm + " " + str.tostring(rg_lo, format.mintick) + ")" : ""), xloc=xloc.bar_time, style=label.style_label_lower_left, color=color.new(color.white, 100), textcolor=col, size=size.small))
+        // the far edge of the zone each end sits on gets its own bold line (top of the supply, bottom of the demand), and
+        // that zone's box is not filled: the two lines show where the zone ends without a big shaded box over the chart
+        // (Jay). Same zone choice as range_levels
+        float span = fib_hi - fib_lo
+        box zs = swing_zone(sup_m, true, fib_hi, span)
+        string zs_tf = tf_name(TF2)
+        if na(zs)
+            zs := swing_zone(sup_w, true, fib_hi, span)
+            zs_tf := tf_name(TF1)
+        box zd = swing_zone(dem_m, false, fib_lo, span)
+        string zd_tf = tf_name(TF2)
+        if na(zd)
+            zd := swing_zone(dem_w, false, fib_lo, span)
+            zd_tf := tf_name(TF1)
+        if not na(zs) and zs.get_bottom() == rg_hi
+            float p = zs.get_top()
+            fib_lines.push(box.new(t0, p, t1, p, xloc=xloc.bar_time, border_color=color.new(#FF6B6B, 0), border_width=4, border_style=line.style_solid, bgcolor=color.new(#FF6B6B, 100)))
+            fib_labels.push(label.new(t0, p, zs_tf + " supply top " + str.tostring(p, format.mintick), xloc=xloc.bar_time, style=label.style_label_lower_left, color=color.new(color.white, 100), textcolor=color.new(#FF6B6B, 0), size=size.small))
+            zs.set_bgcolor(color.new(#FF6B6B, 100))
+            zs.set_border_color(color.new(#FF6B6B, 100))
+            zs.set_text("")
+        if not na(zd) and zd.get_top() == rg_lo
+            float p = zd.get_bottom()
+            fib_lines.push(box.new(t0, p, t1, p, xloc=xloc.bar_time, border_color=color.new(#2ECC71, 0), border_width=4, border_style=line.style_solid, bgcolor=color.new(#2ECC71, 100)))
+            fib_labels.push(label.new(t0, p, zd_tf + " demand bottom " + str.tostring(p, format.mintick), xloc=xloc.bar_time, style=label.style_label_upper_left, color=color.new(color.white, 100), textcolor=color.new(#2ECC71, 0), size=size.small))
+            zd.set_bgcolor(color.new(#2ECC71, 100))
+            zd.set_border_color(color.new(#2ECC71, 100))
+            zd.set_text("")
 
 //-----------------------------------------------------------------------------
 // DAILY HIGHS AND LOWS (Jay): each finished day's high and low, solid until a later candle trades past it

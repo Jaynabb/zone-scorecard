@@ -1039,7 +1039,15 @@ method size_all(array<Zone> zones, int slot, int right_time) =>
             // confirmed), so the right side holds only the chart timeframe's entry zones; Extend runs them to the margin
             if use_auto and (slot == 1 or slot == 2)
                 int r = ext_old ? right_time : na(z.e_t) ? z.ct : z.e_t
-                b.set_xloc(z.lt, math.max(r, z.lt + 3 * chart_sec * 1000), xloc.bar_time)
+                int l0 = z.lt
+                r := math.max(r, l0 + 3 * chart_sec * 1000)
+                // a zone that formed (and was first retested) before the left edge of the screen is drawn from that edge
+                // instead, so a tagged zone always has its box in view (BTC 4H Weekly demands sat months off screen)
+                int lv = chart.left_visible_bar_time
+                if not ext_old and not na(lv) and r < lv
+                    l0 := lv
+                    r := math.min(right_time, lv + zone_width(slot) * chart_sec * 1000)
+                b.set_xloc(l0, r, xloc.bar_time)
             else if anchor_base
                 b.set_right(right_time)
             else

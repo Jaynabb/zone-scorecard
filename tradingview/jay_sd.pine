@@ -61,7 +61,7 @@ float dep_mult = input.float(1.0, 'Departure (x zone height)', minval=0.25, step
 int dep_bars = input.int(8, 'Departure Within (candles)', minval=1, maxval=20, group=filt_group, tooltip='A zone appears as soon as the impulse candle alone has departed this far, otherwise once the follow-through has, checked this many candles after the impulse. Under 1 hour the follow-through gets at least 20 candles (a slow breakout is still a zone), and dips back into the base before it is drawn do not count as its touch.')
 float max_height_mult = input.float(0.0, 'Max Zone Height (x typical body)', minval=0.0, step=0.5, group=filt_group, tooltip='0 = off (default): every zone is drawn however tall, and the score judges it. Set a number to skip zones taller than that many typical bodies of their own timeframe.')
 int max_touches = input.int(0, 'Remove Zone After N Touches', minval=0, group=filt_group, tooltip='A retest is price coming back into the zone after a candle closed back outside it. 0 = never remove by retests; purity is scored on the sheet instead.')
-bool one_done = input.bool(true, 'One And Done Under 1 Hour', group=filt_group, tooltip='Zones of a timeframe under 1 hour are tradable once: after price comes back for a second touch the zone is no longer a target. It stays drawn faint (Show All Valid Zones) until price closes through it. Your mentor\'s rule; on 5m backtests the first touch was the best one.')
+bool one_done = input.bool(true, 'One And Done Under 1 Hour', group=filt_group, tooltip='Zones of a timeframe under 1 hour are tradable once: after price comes back for a second touch the zone is no longer a target. It stays drawn faint (Show All Valid Zones) until price closes through it. Your mentor\'s rule; on 5m backtests the first touch was the best one. Exception: when the first touch ran +1R before its stop, the second touch is a touch entry too (lab_second_touch.py: +0.30R per trade over 321, every symbol positive).')
 bool corr_only = input.bool(false, 'Hide Higher Timeframe Zones Without Correlation', group=filt_group, tooltip='Off: higher timeframe zones are drawn as hollow frames wherever they are, which shows where price is heading. On: they are drawn only where they overlap a chart timeframe zone of the same side. Zones from lower timeframes are never drawn either way.')
 int show_n = input.int(3, 'Show Nearest Zones Per Side', minval=1, maxval=20, group=filt_group, tooltip='Per timeframe: draw only this many supply zones above price and demand zones below price. The rest stay in memory and appear when price moves toward them.')
 
@@ -169,6 +169,9 @@ type Zone
     bool retired = false  // past its touch limit (One And Done or Remove After N Touches): still valid supply or demand, drawn faint, never a target
     int it = na           // open time of the impulse candle (the candles after it are where retests can start)
     bool fresh = true     // just created: the candles between its impulse and now have not been checked for retests yet
+    bool run1 = false     // under 1 hour: its first touch reached +1R (risk a tenth of the zone past the far edge) before that stop, so it takes a second touch
+    bool stop1 = false    // ... or the first touch's stop was hit first: the zone is done after it
+    int e2_t = na         // chart bar time of the second touch
     float chk = na        // drill-down only: the furthest close of this timeframe seen between the base and the turn (for checking the rule)
 
 // slot 0 = Low (entry), 1 = Mid, 2 = High; slot 3 = the chart's own timeframe when it is none of the three (its zones
@@ -780,6 +783,8 @@ step(Zone z, bool is_supply, int slot, float c, float h, float l, int t) =>
             z.x_px := na
             if z.touches == 1
                 z.e_t := t
+            if z.touches == 2
+                z.e2_t := t
         // the two confirmations the Zone and Exit entries wait for, once per visit
         if touching and not closed_out and na(z.zc_t)
             z.zc_t := t
@@ -793,7 +798,21 @@ step(Zone z, bool is_supply, int slot, float c, float h, float l, int t) =>
                 float pen = is_supply ? (h - b.get_bottom()) / hgt : (b.get_top() - l) / hgt
                 z.depth := math.max(z.depth, math.min(math.max(pen, 0.0), 1.0))
         z.inside := touching and not closed_out
-        int tlim = one_done and timeframe.in_seconds(slot_tf(slot)) < 3600 ? 1 : max_touches
+        // second touch (lab_second_touch.py, the indicator's 5m zones on 6 symbols): when the first touch ran +1R before its
+        // stop, the next touch made +0.30R per trade over 321 trades, every symbol positive; after a stopped first touch
+        // it lost (-0.08R). On the touch candle only its close counts toward the +1R, its extreme most likely came first
+        if z.touches == 1 and not z.run1 and not z.stop1
+            float hgt1 = b.get_top() - b.get_bottom()
+            float nr = is_supply ? b.get_bottom() : b.get_top()
+            float fr = is_supply ? b.get_top() : b.get_bottom()
+            float sp = fr + (is_supply ? 1 : -1) * 0.1 * hgt1
+            if is_supply ? h >= sp : l <= sp
+                z.stop1 := true
+            else
+                float px = t == z.e_t ? c : (is_supply ? l : h)
+                if (is_supply ? nr - px : px - nr) >= 1.1 * hgt1
+                    z.run1 := true
+        int tlim = one_done and timeframe.in_seconds(slot_tf(slot)) < 3600 ? (z.run1 ? 2 : 1) : max_touches
         // past the touch limit the zone is no longer tradable, but price has not closed through it, so it stays on the
         // chart as a faint reference
         if tlim > 0 and z.touches > tlim
@@ -846,6 +865,9 @@ catch_up(array<Zone> zones, bool is_supply, int slot, float c, float h, float l,
                     z.x_t := na
                     z.x_px := na
                     z.retired := false
+                    z.run1 := false
+                    z.stop1 := false
+                    z.e2_t := na
                 if res > 0
                     z.b.delete()
                     zones.remove(i)
@@ -1150,7 +1172,7 @@ refresh(array<Zone> zones, bool is_supply, int slot, bool do_highlight, array<bo
                 d := na
             // under 1 hour with One And Done, a zone that has had its touch and price has left is not tradable, so it is
             // not a target either (a zone price is in right now stays, so a trade in progress keeps its label)
-            if one_done and timeframe.in_seconds(slot_tf(slot)) < 3600 and zones.get(i).touches >= 1 and not zones.get(i).inside
+            if one_done and timeframe.in_seconds(slot_tf(slot)) < 3600 and zones.get(i).touches >= (zones.get(i).run1 ? 2 : 1) and not zones.get(i).inside
                 d := na
             dist.set(i, d)
             b.set_bgcolor(color.new(base, 100))
@@ -1724,9 +1746,15 @@ purity_of(Zone z, bool latest) =>
 entry_type(int pur, int s_trend) =>
     pur == 4 ? 1 : pur == 2 and s_trend == 4 ? 2 : 3
 
-// One And Done: a zone under 1 hour that has had its touch takes no second entry (0 = none)
+// One And Done: a zone under 1 hour that has had its touch takes no second entry (0 = none), unless that first touch ran
+// +1R: then it takes the second touch as well
 used_up(Zone z) =>
-    one_done and timeframe.in_seconds(slot_tf(z.slot)) < 3600 and z.touches >= 1 and not z.inside
+    one_done and timeframe.in_seconds(slot_tf(z.slot)) < 3600 and z.touches >= (z.run1 ? 2 : 1) and not z.inside
+
+// the second touch of a zone under 1 hour whose first touch ran +1R: waiting for it, or price in it now. A touch entry
+// whatever its purity and score (the test took every one)
+second_touch(Zone z) =>
+    one_done and timeframe.in_seconds(slot_tf(z.slot)) < 3600 and z.run1 and ((z.touches == 1 and not z.inside) or (z.touches == 2 and z.inside))
 
 entry_name(int et) =>
     et == 1 ? "TOUCH ENTRY" : et == 2 ? "ZONE ENTRY" : "EXIT ENTRY"
@@ -1763,7 +1791,7 @@ trade_walk(Zone z, bool is_supply, int et) =>
     int d = is_supply ? -1 : 1
     // entry: Touch at the near edge on the first retest, Zone at the close of the first candle inside, Exit at the
     // close of the candle back out. The latter two enter at a close, so their walk starts on the candle after
-    int t0 = et == 1 ? z.e_t : et == 2 ? z.zc_t : z.x_t
+    int t0 = et == 1 ? (z.run1 and z.touches >= 2 ? z.e2_t : z.e_t) : et == 2 ? z.zc_t : z.x_t
     float near = et == 1 ? (is_supply ? btm : top) : et == 2 ? z.zc_px : z.x_px
     float risk = na(near) ? na : (near - far) * d
     if show_exit and not na(t0) and risk > 0
@@ -2044,7 +2072,8 @@ entry_state(Zone z, bool is_supply, int total, int ema_n, int slot, int et, int 
     float vz = vwap_z(z, is_supply)
     bool ct_far = vwap_ct and not na(vz) and vz < -1
     bool ct = et == 1 and s_trend == 0 and timeframe.in_seconds(slot_tf(slot)) < 3600 and total >= go_min - 4 and not ct_far
-    bool valid = et == 1 ? (s_trend == 4 or ct) : total >= go_min
+    bool sec = second_touch(z)
+    bool valid = sec or (et == 1 ? (s_trend == 4 or ct) : total >= go_min)
     string tf = tf_name(slot_tf(slot))
     // the gap-away entry is taken right after the gap: it is live for the first two candles of the zone's timeframe after
     // the zone is confirmed. Later, with price long gone, the zone waits for its retest like any other
@@ -2055,11 +2084,11 @@ entry_state(Zone z, bool is_supply, int total, int ema_n, int slot, int et, int 
     // at 2R, against +0.34R / +0.37R on the 1st). The visit still counts as one touch: later visits do as well either way
     bool late = et == 1 and z.inside and not na(z.zc_t) and z.zc_t < time
     bool timing = et == 0 ? false : et == 1 ? ((z.inside and not late) or gap_live) : et == 2 ? (z.inside and not na(z.zc_t)) : (not z.inside and visit_live(z))
-    bool ema_ok = et == 1 ? ema_n == 1 : not ema_need or ema_n == 1
+    bool ema_ok = sec or (et == 1 ? ema_n == 1 : not ema_need or ema_n == 1)
     bool go = valid and timing and ema_ok
     string why = et == 2 ? "zone entry, a " + tf + " candle closed inside" : et == 3 ? "exit entry, a " + tf + " candle closed back out" :
-         z.inside ? (ct ? "COUNTER TREND touch entry: hold for the target zone, no 2R exit" : "touch entry, retest now") : "gap away, no retest needed"
-    string wait = et == 1 ? "WAIT FOR RETEST (touch entry)" : et == 2 ? (z.inside ? "WAIT FOR A " + tf + " CLOSE INSIDE (zone entry)" : "WAIT FOR PRICE (zone entry)") : (z.inside ? "WAIT FOR A " + tf + " CLOSE BACK OUT (exit entry)" : "WAIT FOR PRICE TO GO IN AND TURN (exit entry)")
+         z.inside ? (sec ? "SECOND TOUCH: the first touch ran +1R, touch entry" : ct ? "COUNTER TREND touch entry: hold for the target zone, no 2R exit" : "touch entry, retest now") : "gap away, no retest needed"
+    string wait = sec ? "WAIT FOR THE SECOND TOUCH (the first ran +1R, touch entry)" : et == 1 ? "WAIT FOR RETEST (touch entry)" : et == 2 ? (z.inside ? "WAIT FOR A " + tf + " CLOSE INSIDE (zone entry)" : "WAIT FOR PRICE (zone entry)") : (z.inside ? "WAIT FOR A " + tf + " CLOSE BACK OUT (exit entry)" : "WAIT FOR PRICE TO GO IN AND TURN (exit entry)")
     string st = et == 0 ? "NO (one and done: this " + tf + " zone has had its touch)" : late and not gap_live ? "NO (late: a " + tf + " candle already closed inside the zone)" : not valid ? (et == 1 ? (s_trend == 0 and timeframe.in_seconds(slot_tf(slot)) < 3600 ? (ct_far and total >= go_min - 4 ? "NO (counter trend touch stretched " + str.tostring(-vz, "#.#") + " bands from VWAP, needs within 1)" : "NO (counter trend touch needs score " + str.tostring(go_min - 4) + ")") : "NO (touch entry needs the " + tf_name(TF1) + " trend with the zone)") : "NO (score under " + str.tostring(go_min) + ")") : not timing ? wait : not ema_ok ? "WAIT FOR EMA (" + why + ", EMA not with the zone)" : "GO (" + why + ")"
     [go, st]
 
@@ -2121,9 +2150,9 @@ if barstate.islast
                 opp_nm := ""
         [tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, spl] = score_zone(tgt_sup, true, r_top, r_btm, opp, opp_nm)
         [s_en, s_et] = ema_conf(tgt_sup, true)
-        int s_typ = used_up(tgt_sup) ? 0 : entry_type(a6, a3)
+        int s_typ = used_up(tgt_sup) ? 0 : second_touch(tgt_sup) ? 1 : entry_type(a6, a3)
         // the trade on the latest visit keeps the type that visit had
-        int s_typ_last = tgt_sup.touches == 0 ? 1 : entry_type(purity_of(tgt_sup, true), a3)
+        int s_typ_last = tgt_sup.touches == 0 or (tgt_sup.run1 and tgt_sup.touches == 2) ? 1 : entry_type(purity_of(tgt_sup, true), a3)
         [s_go, s_ent] = entry_state(tgt_sup, true, tot, s_en, tgt_sup_slot, s_typ, a3)
         [s_tr, s_trt, s_n, s_k1, s_ke, s_re] = trade_walk(tgt_sup, true, s_typ_last)
         trade_marks(true, s_tr, s_k1, s_ke, s_re)
@@ -2147,9 +2176,9 @@ if barstate.islast
                 opp_nm := ""
         [tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, spl] = score_zone(tgt_dem, false, r_top, r_btm, opp, opp_nm)
         [d_en, d_et] = ema_conf(tgt_dem, false)
-        int d_typ = used_up(tgt_dem) ? 0 : entry_type(a6, a3)
+        int d_typ = used_up(tgt_dem) ? 0 : second_touch(tgt_dem) ? 1 : entry_type(a6, a3)
         // the trade on the latest visit keeps the type that visit had
-        int d_typ_last = tgt_dem.touches == 0 ? 1 : entry_type(purity_of(tgt_dem, true), a3)
+        int d_typ_last = tgt_dem.touches == 0 or (tgt_dem.run1 and tgt_dem.touches == 2) ? 1 : entry_type(purity_of(tgt_dem, true), a3)
         [d_go, d_ent] = entry_state(tgt_dem, false, tot, d_en, tgt_dem_slot, d_typ, a3)
         [d_tr, d_trt, d_n, d_k1, d_ke, d_re] = trade_walk(tgt_dem, false, d_typ_last)
         trade_marks(false, d_tr, d_k1, d_ke, d_re)

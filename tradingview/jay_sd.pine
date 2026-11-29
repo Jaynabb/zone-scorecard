@@ -10,16 +10,22 @@ indicator("Jay S&D", overlay=true, max_bars_back=500, max_boxes_count=500, max_l
 //-----------------------------------------------------------------------------
 // QUICK TOGGLES: first in the settings so the dashed zones go on and off in one tap
 bool show_all = input.bool(true, 'Dashed Zones (old levels)', group='Quick Toggles', tooltip='On: every zone price has not closed through stays on the chart. The nearest ones per side are drawn in full (Show Nearest Zones Per Side); the rest are drawn as a dashed outline only (green demand, red supply), including zones past their touch limit (One And Done), which are never targets. So when price comes back to old supply or demand it is already marked. Off: only the full zones and the targets are drawn. Targets, scores and entries do not change either way.')
+bool ext_old = input.bool(false, 'Extend Higher TF Zones To Price', group='Quick Toggles', tooltip='Only with the Auto style. Off: the higher timeframe zones sit where they formed, from their base candle to the first time price came back to them (or to where they were confirmed when price never has), so the right side of the chart holds only the entry zones of the chart timeframe. On: they run from their base candle to the right margin, for a look at where they sit against price now. Scores, targets and entries do not change either way.')
 string style_group = 'Trading Style'
-string style = input.string('Scalping (5m / 30m / 1H)', 'Trading Style', options=['Scalping (5m / 30m / 1H)', 'Scalping (5m / 15m / 1H)', 'Day Trading (1H / 4H / D)', 'Swing Trading (4H / D / W)', 'Longer Swing (D / W / M)', 'Custom'], group=style_group, tooltip='Low / Mid / High timeframes, from the trading sheet. Scalping (short-term): 5 Min / 30 or 15 Min / Hourly. Day trading: 1 hr / 4 hr / Daily. Swing (weekly trading): 4 hr / Daily / Weekly. Longer swing (monthly trading): Daily / Weekly / Monthly. Low is where the entry zones (targets) come from, Mid is the trend, High is the range and the backing. Custom uses the three inputs below; the presets ignore them.')
+string style = input.string('Auto (chart timeframe is the entry)', 'Trading Style', options=['Auto (chart timeframe is the entry)', 'Scalping (5m / 30m / 1H)', 'Scalping (5m / 15m / 1H)', 'Day Trading (1H / 4H / D)', 'Swing Trading (4H / D / W)', 'Longer Swing (D / W / M)', 'Custom'], group=style_group, tooltip='Low / Mid / High timeframes, from the trading sheet. Auto: the chart timeframe is the Low (entry) timeframe, so its zones are the scored targets on whatever chart is open, and Mid / High step up from it: 1m 5m/15m, 3m 15m/1H, 5m 30m/1H, 15m 1H/4H, 30m and 1H 4H/D, 2H to 4H D/W, D W/M, W M/3M. Scalping (short-term): 5 Min / 30 or 15 Min / Hourly. Day trading: 1 hr / 4 hr / Daily. Swing (weekly trading): 4 hr / Daily / Weekly. Longer swing (monthly trading): Daily / Weekly / Monthly. Low is where the entry zones (targets) come from, Mid is the trend, High is the range and the backing. Custom uses the three inputs below; the presets ignore them.')
 string tf_low_in = input.timeframe('D', 'Custom Low Timeframe', group=style_group, tooltip='Only used when Trading Style is Custom.')
 string tf_mid_in = input.timeframe('W', 'Custom Mid Timeframe', group=style_group, tooltip='Only used when Trading Style is Custom.')
 string tf_high_in = input.timeframe('M', 'Custom High Timeframe', group=style_group, tooltip='Only used when Trading Style is Custom.')
 // the custom timeframes apply only with the Custom style; a preset always uses its own three
 bool use_custom = style == 'Custom'
-string TF0 = use_custom ? tf_low_in : style == 'Longer Swing (D / W / M)' ? 'D' : style == 'Swing Trading (4H / D / W)' ? '240' : style == 'Day Trading (1H / 4H / D)' ? '60' : '5'
-string TF1 = use_custom ? tf_mid_in : style == 'Longer Swing (D / W / M)' ? 'W' : style == 'Swing Trading (4H / D / W)' ? 'D' : style == 'Day Trading (1H / 4H / D)' ? '240' : style == 'Scalping (5m / 30m / 1H)' ? '30' : '15'
-string TF2 = use_custom ? tf_high_in : style == 'Longer Swing (D / W / M)' ? 'M' : style == 'Swing Trading (4H / D / W)' ? 'W' : style == 'Day Trading (1H / 4H / D)' ? 'D' : '60'
+// Auto: the chart's own timeframe is the entry timeframe and the two above it step up from it
+bool use_auto = str.startswith(style, 'Auto')
+int auto_sec = timeframe.in_seconds()
+string AUTO1 = auto_sec <= 60 ? '5' : auto_sec <= 180 ? '15' : auto_sec <= 300 ? '30' : auto_sec <= 900 ? '60' : auto_sec <= 3600 ? '240' : auto_sec <= 14400 ? 'D' : auto_sec <= 86400 ? 'W' : auto_sec <= 604800 ? 'M' : '3M'
+string AUTO2 = auto_sec <= 60 ? '15' : auto_sec <= 300 ? '60' : auto_sec <= 900 ? '240' : auto_sec <= 3600 ? 'D' : auto_sec <= 14400 ? 'W' : auto_sec <= 86400 ? 'M' : auto_sec <= 604800 ? '3M' : '12M'
+string TF0 = use_auto ? timeframe.period : use_custom ? tf_low_in : style == 'Longer Swing (D / W / M)' ? 'D' : style == 'Swing Trading (4H / D / W)' ? '240' : style == 'Day Trading (1H / 4H / D)' ? '60' : '5'
+string TF1 = use_auto ? AUTO1 : use_custom ? tf_mid_in : style == 'Longer Swing (D / W / M)' ? 'W' : style == 'Swing Trading (4H / D / W)' ? 'D' : style == 'Day Trading (1H / 4H / D)' ? '240' : style == 'Scalping (5m / 30m / 1H)' ? '30' : '15'
+string TF2 = use_auto ? AUTO2 : use_custom ? tf_high_in : style == 'Longer Swing (D / W / M)' ? 'M' : style == 'Swing Trading (4H / D / W)' ? 'W' : style == 'Day Trading (1H / 4H / D)' ? 'D' : '60'
 if barstate.isfirst and not (timeframe.in_seconds(TF0) < timeframe.in_seconds(TF1) and timeframe.in_seconds(TF1) < timeframe.in_seconds(TF2))
     runtime.error('Custom timeframes must go Low < Mid < High, for example 5 minutes / 30 minutes / 2 hours.')
 // true on the first chart bar of a new candle of each timeframe
@@ -985,8 +991,14 @@ method size_all(array<Zone> zones, int slot, int right_time) =>
     if zones.size() > 0
         int left_bar = math.max(bar_index - zone_width(slot), 0)
         for i = 0 to zones.size() - 1
-            box b = zones.get(i).b
-            if anchor_base
+            Zone z = zones.get(i)
+            box b = z.b
+            // Auto: the higher timeframe zones stay where they formed, base candle to first retest (or to where they were
+            // confirmed), so the right side holds only the chart timeframe's entry zones; Extend runs them to the margin
+            if use_auto and (slot == 1 or slot == 2)
+                int r = ext_old ? right_time : na(z.e_t) ? z.ct : z.e_t
+                b.set_xloc(z.lt, math.max(r, z.lt + 3 * chart_sec * 1000), xloc.bar_time)
+            else if anchor_base
                 b.set_right(right_time)
             else
                 b.set_xloc(left_bar, bar_index + 5, xloc.bar_index)
@@ -2059,7 +2071,7 @@ if barstate.islast
     // fires on every bar close, with an empty setups list when there is no target, so the board can tell a silent alert from a chart with nothing to report
     if alerts_on and barstate.isconfirmed
         string trend_s = t_cons ? "CONSOLIDATION" : t_st == 1 ? "UP" : t_st == -1 ? "DOWN" : "RANGE"
-        string msg = '{"symbol":"' + syminfo.ticker + '","exchange":"' + syminfo.prefix + '","chart_tf":"' + timeframe.period + '","style":"' + (use_custom ? 'Custom' : str.split(style, ' (').get(0)) + '","low_tf":"' + tf_name(TF0) + '","mid_tf":"' + tf_name(TF1) + '","high_tf":"' + tf_name(TF2) + '","price":' + num(close) + ',"bar_time":' + str.tostring(time) + ',"trend":"' + trend_s + '","low_trend":"' + (l_st == 1 ? "UP" : l_st == -1 ? "DOWN" : "RANGE") + '","control_point":' + num(t_cp) + ',"range_top":' + num(r_top) + ',"range_btm":' + num(r_btm) + ',"alert_min":' + str.tostring(go_min) + ',"setups":[' + s_json + (s_json != "" and d_json != "" ? "," : "") + d_json + ']}'
+        string msg = '{"symbol":"' + syminfo.ticker + '","exchange":"' + syminfo.prefix + '","chart_tf":"' + timeframe.period + '","style":"' + (use_custom ? 'Custom' : use_auto ? 'Auto' : str.split(style, ' (').get(0)) + '","low_tf":"' + tf_name(TF0) + '","mid_tf":"' + tf_name(TF1) + '","high_tf":"' + tf_name(TF2) + '","price":' + num(close) + ',"bar_time":' + str.tostring(time) + ',"trend":"' + trend_s + '","low_trend":"' + (l_st == 1 ? "UP" : l_st == -1 ? "DOWN" : "RANGE") + '","control_point":' + num(t_cp) + ',"range_top":' + num(r_top) + ',"range_btm":' + num(r_btm) + ',"alert_min":' + str.tostring(go_min) + ',"setups":[' + s_json + (s_json != "" and d_json != "" ? "," : "") + d_json + ']}'
         alert(msg, alert.freq_once_per_bar_close)
 
 alertcondition(be_now, "Move stop to breakeven", "{{ticker}}: the target zone trade reached +1R, move the stop to breakeven")

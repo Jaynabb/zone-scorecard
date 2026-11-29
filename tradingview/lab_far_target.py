@@ -9,6 +9,8 @@
 #   EMA9    the indicator's 9 EMA exit: breakeven at +1R, out on a close back across the 9 EMA, target as the cap
 #   EMA9_5R the 9 EMA exit with 5R as the cap
 #   HALF    half off at 2R (stop to breakeven), the rest on the 9 EMA exit
+#   PAST    a zone from the past (entry timeframe zone already visited, still alive) 5 to 10R away as the exit, else 5R
+#   PAST_any the nearest zone from the past 1 to 10R away, else 5R
 #   PDHL    the previous day's high (longs) or low (shorts) when it is at least 1R away, else 2R; target if nearer
 # A candle hitting stop and target counts as the stop; open after 500 candles = closed there.
 # Usage: python lab_far_target.py <dir with SYMBOL_Style.csv files>
@@ -42,6 +44,18 @@ for f in sorted(glob.glob(os.path.join(D, "*_*.csv"))):
     dd = pd.DataFrame({"day": day, "h": h, "l": l}).groupby("day").agg(h=("h", "max"), l=("l", "min"))
     pdh = pd.Series(day).map(dd.h.shift(1)).values; pdl = pd.Series(day).map(dd.l.shift(1)).values
     go_min, need_ema = GO[style]
+    # zones from the past: every entry timeframe zone already visited, near edge, first visit bar, and the bar a candle
+    # closes through its far edge (as lab_counter_trend.py)
+    used = {}
+    for sd in ("s", "d"):
+        zs = {}
+        for j in np.nonzero(~np.isnan(x[sd + "_ev"].values))[0]:
+            zs.setdefault((x[sd + "_top"].values[j], x[sd + "_btm"].values[j]), j)
+        lst = []
+        for (zt, zb), j0 in zs.items():
+            dead = np.nonzero((c[j0:] > zt) if sd == "s" else (c[j0:] < zb))[0]
+            lst.append((zb if sd == "s" else zt, j0, j0 + dead[0] if len(dead) else len(c)))
+        used[sd] = lst
     for side in ("s", "d"):
         sup = side == "s"; d = -1 if sup else 1
         ev = x[side + "_ev"].values
@@ -77,6 +91,12 @@ for f in sorted(glob.glob(os.path.join(D, "*_*.csv"))):
             p = pdh[je] if d == 1 else pdl[je]
             pr = (p - e) * d / risk if not np.isnan(p) else np.nan
             r["PDHL"] = walk(h, l, c, je, e, d, risk, near_t(pr if pr >= 1 else 2), fo)
+            # nearest zone from the past on the way to the target (opposing side, alive, 1R or more away)
+            ups = sorted(u for u in ((ne - e) * d / risk for ne, j0, jd in used["d" if sup else "s"] if j0 < je <= jd) if 1 <= u < R)
+            r["U"] = ups[0] if ups else np.nan
+            u510 = next((u for u in ups if 5 <= u <= 10), np.nan)
+            r["PAST"] = walk(h, l, c, je, e, d, risk, near_t(u510 if not np.isnan(u510) else 5), fo)
+            r["PAST_any"] = walk(h, l, c, je, e, d, risk, near_t(ups[0] if ups and ups[0] <= 10 else 5), fo)
             rows.append(r)
 df = pd.DataFrame(rows); df.to_pickle(os.path.join(D, "lab_far_target.pkl"))
 EX = ["TGT", "2R", "3R", "5R", "EMA9", "EMA9_5R", "HALF", "PDHL"]
@@ -94,5 +114,10 @@ print(far.groupby("style")[EX].mean().round(2).assign(n=far.groupby("style").siz
 print("\nScalping, target 10R or more, mean R by symbol")
 fs = far[far.style == "Scalping"]
 print(fs.groupby("sym")[EX].mean().round(2).assign(n=fs.groupby("sym").size()))
+print("\nTarget 10R or more with a zone from the past 5 to 10R away: exit there (PAST) vs 5R vs holding (n)")
+fh = far.assign(has_past=far.U.between(5, 10))
+print(fh.groupby(["style", "has_past"])[["TGT", "5R", "PAST", "PAST_any", "EMA9"]].mean().round(2).assign(n=fh.groupby(["style", "has_past"]).size()))
+print("\nTarget 10R or more, the nearest zone from the past (any distance from 1R) as the exit (PAST_any) vs 5R, by style")
+print(far.groupby("style")[["5R", "PAST_any"]].mean().round(2).assign(with_past=far.groupby("style").U.apply(lambda u: u.le(10).sum()), n=far.groupby("style").size()))
 print("\nAll styles, target 10R or more: win rate (R > 0)")
 print((far[EX] > 0).mean().round(2))

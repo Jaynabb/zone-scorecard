@@ -1054,12 +1054,14 @@ method size_all(array<Zone> zones, int slot, int right_time) =>
                 int r = ext_old ? right_time : na(z.e_t) ? z.ct : z.e_t
                 int l0 = z.lt
                 r := math.max(r, l0 + 3 * chart_sec * 1000)
-                // a zone that formed (and was first retested) before the left edge of the screen is drawn from that edge
-                // instead, so a tagged zone always has its box in view (BTC 4H Weekly demands sat months off screen)
-                int lv = chart.left_visible_bar_time
-                if not ext_old and not na(lv) and r < lv
-                    l0 := lv
-                    r := math.min(right_time, lv + zone_width(slot) * chart_sec * 1000)
+                // a zone that formed (and was first retested) long before the recent candles is drawn just left of them
+                // instead, zone width candles wide ending 20 candles back, so a tagged zone always has its box in view (BTC 4H
+                // Weekly demands sat months off screen). A fixed spot, not the screen's edge: reading the visible range made
+                // the whole script recalculate on every scroll and the boxes jumped (Jay, v272)
+                int wd = zone_width(slot)
+                if not ext_old and bar_index > wd + 20 and r < time[wd + 20]
+                    l0 := time[wd + 20]
+                    r := time[20]
                 b.set_xloc(l0, r, xloc.bar_time)
             else if anchor_base
                 b.set_right(right_time)

@@ -10,7 +10,7 @@ indicator("Jay S&D", overlay=true, max_bars_back=500, max_boxes_count=500, max_l
 //-----------------------------------------------------------------------------
 // QUICK TOGGLES: first in the settings so the dashed zones go on and off in one tap
 bool show_all = input.bool(true, 'Dashed Zones (old levels)', group='Quick Toggles', tooltip='On: every zone price has not closed through stays on the chart. The nearest ones per side are drawn in full (Show Nearest Zones Per Side); the rest are drawn as a dashed outline only (green demand, red supply), including zones past their touch limit (One And Done), which are never targets. So when price comes back to old supply or demand it is already marked. Off: only the full zones and the targets are drawn. Targets, scores and entries do not change either way.')
-bool show_htf = input.bool(false, 'Higher TF Zones', group='Quick Toggles', tooltip='Only with the Auto style. Off (default): only the chart timeframe\'s own zones are drawn, the entry zones. On: the Mid and High timeframe zones are drawn too, where they formed (see Extend below). Scores, targets and entries use the higher timeframe zones either way.')
+bool show_htf = input.bool(false, 'Higher TF Zones', group='Quick Toggles', tooltip='Only with the Auto style. Off (default): only the chart timeframe\'s own zones are drawn, the entry zones. On: the Mid and High timeframe zones are drawn too, where they formed (see Extend below), each with a tag naming its timeframe and range in the space right of the last candle, at the zone\'s price. Scores, targets and entries use the higher timeframe zones either way.')
 bool ext_old = input.bool(false, 'Extend Higher TF Zones To Price', group='Quick Toggles', tooltip='Only with the Auto style and Higher TF Zones on. Off: the higher timeframe zones sit where they formed, from their base candle to the first time price came back to them (or to where they were confirmed when price never has), so the right side of the chart holds only the entry zones of the chart timeframe. On: they run from their base candle to the right margin, for a look at where they sit against price now. Scores, targets and entries do not change either way.')
 string style_group = 'Trading Style'
 string style = input.string('Auto (chart timeframe is the entry)', 'Trading Style', options=['Auto (chart timeframe is the entry)', 'Scalping (5m / 30m / 1H)', 'Scalping (5m / 15m / 1H)', 'Day Trading (1H / 4H / D)', 'Swing Trading (4H / D / W)', 'Longer Swing (D / W / M)', 'Custom'], group=style_group, tooltip='Low / Mid / High timeframes, from the trading sheet. Auto: the chart timeframe is the Low (entry) timeframe, so its zones are the scored targets on whatever chart is open, and Mid / High step up from it: 1m 5m/15m, 3m 15m/1H, 5m 30m/1H, 15m 1H/4H, 30m and 1H 4H/D, 2H to 4H D/W, D W/M, W M/3M. Scalping (short-term): 5 Min / 30 or 15 Min / Hourly. Day trading: 1 hr / 4 hr / Daily. Swing (weekly trading): 4 hr / Daily / Weekly. Longer swing (monthly trading): Daily / Weekly / Monthly. Low is where the entry zones (targets) come from, Mid is the trend, High is the range and the backing. Custom uses the three inputs below; the presets ignore them.')
@@ -189,6 +189,7 @@ var array<int> tgt_slots = array.new<int>()
 // boxes drawn on the last refresh, with slot * 2 + side and whether drawn in full, so a higher timeframe copy of a level
 // is hidden only when the lower timeframe box is actually on the chart
 var array<box> drawn_b = array.new<box>()
+var array<label> htf_tags = array.new<label>()
 var array<int> drawn_k = array.new<int>()
 var array<bool> drawn_full = array.new<bool>()
 // record of zone breaks: bar time and key (slot * 2 + side), so a new zone can tell whether its move out broke an opposing zone
@@ -1430,6 +1431,25 @@ if barstate.islast
                     drawn_b.remove(i)
                     drawn_k.remove(i)
                     drawn_full.remove(i)
+    // Auto with Higher TF Zones on: each higher timeframe zone gets a tag in the empty space right of the last candle, at
+    // the zone's price, so candles never cover it and the timeframe reads at a glance. A zone overlapping a target has none:
+    // the target's trade box already names it (+1H)
+    while htf_tags.size() > 0
+        htf_tags.pop().delete()
+    if use_auto and show_htf and drawn_b.size() > 0
+        for i = 0 to drawn_b.size() - 1
+            int k = drawn_k.get(i)
+            if k >= 2 and drawn_full.get(i)
+                box b = drawn_b.get(i)
+                bool on_tgt = false
+                if tgt_zones.size() > 0
+                    for tz in tgt_zones
+                        if b.get_top() >= tz.b.get_bottom() and b.get_bottom() <= tz.b.get_top()
+                            on_tgt := true
+                if not on_tgt
+                    bool sp = k % 2 == 0
+                    string txt = tf_name(slot_tf(int(k / 2))) + (sp ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick)
+                    htf_tags.push(label.new(bar_index + 6, (b.get_top() + b.get_bottom()) / 2, txt, xloc=xloc.bar_index, style=label.style_label_left, color=color.new(color.black, 25), textcolor=sp ? #FF5252 : #2ECC71, size=size.small))
 
 //-----------------------------------------------------------------------------
 // TREND STATE

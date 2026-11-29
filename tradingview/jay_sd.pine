@@ -194,6 +194,10 @@ var array<int> tgt_slots = array.new<int>()
 // is hidden only when the lower timeframe box is actually on the chart
 var array<box> drawn_b = array.new<box>()
 var array<label> htf_tags = array.new<label>()
+// the color each drawn higher timeframe zone got (matched by its top and bottom), for the ALSO HERE line
+var array<float> htf_ct = array.new<float>()
+var array<float> htf_cbt = array.new<float>()
+var array<string> htf_cn = array.new<string>()
 var array<int> drawn_k = array.new<int>()
 var array<bool> drawn_full = array.new<bool>()
 // record of zone breaks: bar time and key (slot * 2 + side), so a new zone can tell whether its move out broke an opposing zone
@@ -1506,11 +1510,35 @@ if barstate.islast
     // the target's trade box already names it (+1H)
     while htf_tags.size() > 0
         htf_tags.pop().delete()
+    htf_ct.clear()
+    htf_cbt.clear()
+    htf_cn.clear()
+    // each higher timeframe zone is an outline only, in its own color, and its tag is written in that color, so stacked
+    // zones can be told apart by their edges (Jay). Supply warm colors, demand cool, in order of drawing
+    array<color> pal_s = array.from(#FF5252, #FF9800, #E040FB, #FFEB3B, #FF80AB, #B388FF)
+    array<string> nm_s = array.from("red", "orange", "magenta", "yellow", "pink", "purple")
+    array<color> pal_d = array.from(#00E676, #00E5FF, #2979FF, #C6FF00, #1DE9B6, #FFFFFF)
+    array<string> nm_d = array.from("green", "cyan", "blue", "lime", "teal", "white")
+    int ns = 0
+    int nd = 0
     if use_auto and show_htf and drawn_b.size() > 0
         for i = 0 to drawn_b.size() - 1
             int k = drawn_k.get(i)
             if k >= 2 and drawn_full.get(i)
                 box b = drawn_b.get(i)
+                bool spz = k % 2 == 0
+                int ci = spz ? ns % 6 : nd % 6
+                color zc = spz ? pal_s.get(ci) : pal_d.get(ci)
+                if spz
+                    ns += 1
+                else
+                    nd += 1
+                b.set_bgcolor(color.new(zc, 100))
+                b.set_border_color(zc)
+                b.set_border_width(2)
+                htf_ct.push(b.get_top())
+                htf_cbt.push(b.get_bottom())
+                htf_cn.push(spz ? nm_s.get(ci) : nm_d.get(ci))
                 bool on_tgt = false
                 if tgt_zones.size() > 0
                     for tz in tgt_zones
@@ -1519,7 +1547,7 @@ if barstate.islast
                 if not on_tgt
                     bool sp = k % 2 == 0
                     string txt = tf_name(slot_tf(int(k / 2))) + (sp ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick)
-                    htf_tags.push(label.new(bar_index + 6, (b.get_top() + b.get_bottom()) / 2, txt, xloc=xloc.bar_index, style=label.style_label_left, color=color.new(color.black, 25), textcolor=sp ? #FF5252 : #2ECC71, size=size.small))
+                    htf_tags.push(label.new(bar_index + 6, (b.get_top() + b.get_bottom()) / 2, txt, xloc=xloc.bar_index, style=label.style_label_left, color=color.new(color.black, 25), textcolor=zc, size=size.small))
 
 //-----------------------------------------------------------------------------
 // TREND STATE
@@ -1883,7 +1911,13 @@ also_line(Zone z) =>
             int k = drawn_k.get(i)
             box b = drawn_b.get(i)
             if k >= 2 and drawn_full.get(i) and b.get_top() >= z.b.get_bottom() and b.get_bottom() <= z.b.get_top()
-                txt += (txt == "" ? "ALSO HERE: " : " | ") + tf_name(slot_tf(int(k / 2))) + (k % 2 == 0 ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick)
+                string cn = ""
+                if htf_ct.size() > 0
+                    for j = 0 to htf_ct.size() - 1
+                        if htf_ct.get(j) == b.get_top() and htf_cbt.get(j) == b.get_bottom()
+                            cn := " (" + htf_cn.get(j) + ")"
+                            break
+                txt += (txt == "" ? "ALSO HERE: " : " | ") + tf_name(slot_tf(int(k / 2))) + (k % 2 == 0 ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick) + cn
     txt
 
 // BE and EXIT markers on the chart, cleared with the target labels
@@ -2248,55 +2282,8 @@ alertcondition(be_now, "Move stop to breakeven", "{{ticker}}: the target zone tr
 alertcondition(exit_now, "9 EMA exit", "{{ticker}}: the target zone trade is done (9 EMA exit or stop)")
 alertcondition(approach_now, "Price near a target zone", "{{ticker}}: price has covered most of the way to the next target zone")
 
-//-----------------------------------------------------------------------------
-// ZIG ZAG AND SWING LABELS (chart timeframe only)
-//-----------------------------------------------------------------------------
-float n_ph = ta.pivothigh(high, zz_len, zz_right)
-float n_pl = ta.pivotlow(low, zz_len, zz_right)
-
-if show_labels
-    if not na(n_ph)
-        label.new(bar_index[zz_right], n_ph, "High", style=label.style_label_down, color=color.new(color.white, 100), textcolor=label_color, size=size.tiny)
-    if not na(n_pl)
-        label.new(bar_index[zz_right], n_pl, "Low", style=label.style_label_up, color=color.new(color.white, 100), textcolor=label_color, size=size.tiny)
-
-var line zz_line = na
-var float last_zz_price = 0.0
-var bool dir_up = false
-
-if bar_index == 0
-    last_zz_price := close
-
-if show_zigzag
-    bool is_high = not na(n_ph)
-    bool is_low = not na(n_pl)
-
-    if dir_up and is_high
-        if n_ph > last_zz_price
-            last_zz_price := n_ph
-            if not na(zz_line)
-                zz_line.set_xy2(bar_index[zz_right], last_zz_price)
-
-    else if dir_up and is_low
-        dir_up := false
-        last_zz_price := n_pl
-        if not na(zz_line)
-            zz_line := line.new(zz_line.get_x2(), zz_line.get_y2(), bar_index[zz_right], last_zz_price, color=zigzag_color, width=2)
-
-    else if not dir_up and is_low
-        if n_pl < last_zz_price
-            last_zz_price := n_pl
-            if not na(zz_line)
-                zz_line.set_xy2(bar_index[zz_right], last_zz_price)
-
-    else if not dir_up and is_high
-        dir_up := true
-        last_zz_price := n_ph
-        if not na(zz_line)
-            zz_line := line.new(zz_line.get_x2(), zz_line.get_y2(), bar_index[zz_right], last_zz_price, color=zigzag_color, width=2)
-
-    if na(zz_line) and (is_high or is_low)
-        zz_line := line.new(bar_index, close, bar_index[zz_right], is_high ? n_ph : n_pl, color=zigzag_color, width=2)
+// (the chart zig zag and swing labels were removed 2026-11-29 to stay under TradingView's compiled size limit; their
+// inputs are kept so the other settings keep their positions)
 
 //-----------------------------------------------------------------------------
 // HIGH TIMEFRAME FIB RANGE (drawn on the last bar)

@@ -2049,6 +2049,23 @@ swing_zone(array<Zone> zones, bool is_supply, float ext, float span) =>
                 best := b
     best
 
+// A newer zone of the same timeframe that formed inside the range (between the two ends, on the correct side of price):
+// price reaches it first, so the range end moves to it (Jay, BTC 2M 2026-11-29: a newer 1H demand 59146-59447 sat
+// between the 0% at 59017 and the 25%). The one nearest price wins
+newer_inside(array<Zone> zones, bool is_supply, box anchor, float hi, float lo) =>
+    box best = anchor
+    if zones.size() > 0 and not na(anchor) and not na(hi) and not na(lo)
+        for i = 0 to zones.size() - 1
+            Zone z = zones.get(i)
+            box b = z.b
+            float edge = is_supply ? b.get_bottom() : b.get_top()
+            bool side_ok = is_supply ? b.get_top() > close : b.get_bottom() < close
+            bool inside = edge > lo and edge < hi
+            float be = is_supply ? best.get_bottom() : best.get_top()
+            if not z.retired and not z.rr and side_ok and inside and b.get_left() > anchor.get_left() and (is_supply ? edge < be : edge > be)
+                best := b
+    best
+
 // The range: drawn zone to zone over the High timeframe's last swing high and swing low (see fib_pack): 100% at the
 // inner (bottom) edge of the supply zone nearest the swing high, 0% at the inner (top) edge of the demand zone nearest
 // the swing low. The zone is taken from the High timeframe, else the Mid timeframe; only with no zone of that side on
@@ -2068,6 +2085,12 @@ range_levels() =>
         d_tf := tf_name(TF1)
     float hi = na(s) ? fib_hi : s.get_bottom()
     float lo = na(d) ? fib_lo : d.get_top()
+    if not na(d)
+        d := newer_inside(d_tf == tf_name(TF2) ? dem_m : dem_w, false, d, hi, lo)
+        lo := d.get_top()
+    if not na(s)
+        s := newer_inside(s_tf == tf_name(TF2) ? sup_m : sup_w, true, s, hi, lo)
+        hi := s.get_bottom()
     string hi_nm = na(s) ? tf_name(TF2) + " swing high" : s_tf + " supply"
     string lo_nm = na(d) ? tf_name(TF2) + " swing low" : d_tf + " demand"
     int hi_t = na(s) ? fib_hi_t : s.get_left()

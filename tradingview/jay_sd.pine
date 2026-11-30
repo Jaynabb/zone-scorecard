@@ -2305,6 +2305,26 @@ alertcondition(approach_now, "Price near a target zone", "{{ticker}}: price has 
 //-----------------------------------------------------------------------------
 // drawn as flat boxes, not lines: boxes are painted above lines, and a box made after the zone boxes is painted above
 // them, so the 0% and 100% lines stay bold where they sit on a zone's edge
+// Fib end zones (Jay): every zone, any timeframe, around the two ends of the range is drawn, whatever the Higher TF
+// Zones toggle, the one zone per side rule or the nearest count, and runs to the right margin: a stack of supply over
+// the 100% (or demand under the 0%) is seen before price trades into it. Around = any zone reaching between the end level and
+// a quarter of the range past it. Higher timeframe ones get a margin tag
+show_end_zones(array<Zone> zs, bool is_supply, int slot, float lv, float far, int t1) =>
+    if zs.size() > 0
+        [w, tr, nm] = zone_style(slot)
+        color base = zone_color(slot, is_supply)
+        for z in zs
+            box b = z.b
+            bool near = is_supply ? b.get_top() > lv and b.get_bottom() <= far : b.get_bottom() < lv and b.get_top() >= far
+            bool shown = drawn_b.indexof(b) >= 0
+            if near and not z.rr
+                b.set_bgcolor(color.new(base, tr))
+                b.set_border_color(base)
+                b.set_border_style(line.style_solid)
+                b.set_right(math.max(b.get_right(), t1))
+                if slot > 0 and not shown
+                    htf_tags.push(label.new(bar_index + 6, (b.get_top() + b.get_bottom()) / 2, nm + (is_supply ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick), xloc=xloc.bar_index, style=label.style_label_left, color=color.new(color.black, 25), textcolor=is_supply ? #FF5252 : #2ECC71, size=size.small))
+
 var array<box> fib_lines = array.new<box>()
 var array<label> fib_labels = array.new<label>()
 if barstate.islast
@@ -2323,6 +2343,10 @@ if barstate.islast
             color col = lv == 1.0 ? color.new(#FF6B6B, 0) : lv == 0.0 ? color.new(#2ECC71, 0) : color.new(#F5C542, 0)
             fib_lines.push(box.new(t0, p, t1, p, xloc=xloc.bar_time, border_color=col, border_width=lv == 0.0 or lv == 1.0 ? 4 : 3, border_style=line.style_solid, bgcolor=color.new(col, 100)))
             fib_labels.push(label.new(t0, p, tf_name(TF2) + " " + str.tostring(lv * 100, "#") + "%" + (lv == 1.0 ? " (" + rg_hi_nm + (str.contains(rg_hi_nm, "supply") ? " bottom " : " ") + str.tostring(rg_hi, format.mintick) + ")" : lv == 0.0 ? " (" + rg_lo_nm + (str.contains(rg_lo_nm, "demand") ? " top " : " ") + str.tostring(rg_lo, format.mintick) + ")" : ""), xloc=xloc.bar_time, style=label.style_label_lower_left, color=color.new(color.white, 100), textcolor=col, size=size.small))
+        float q = 0.25 * (rg_hi - rg_lo)
+        for sl = 0 to 2
+            show_end_zones(sl == 0 ? sup_d : sl == 1 ? sup_w : sup_m, true, sl, rg_hi, rg_hi + q, t1)
+            show_end_zones(sl == 0 ? dem_d : sl == 1 ? dem_w : dem_m, false, sl, rg_lo, rg_lo - q, t1)
 
 //-----------------------------------------------------------------------------
 // DAILY HIGHS AND LOWS (Jay): each finished day's high and low, solid until a later candle trades past it

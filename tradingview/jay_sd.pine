@@ -2321,7 +2321,9 @@ show_end_zones(array<Zone> zs, bool is_supply, int slot, float lv, float far, in
                 b.set_bgcolor(color.new(base, tr))
                 b.set_border_color(base)
                 b.set_border_style(line.style_solid)
-                b.set_right(math.max(b.get_right(), t1))
+                // chart timeframe boxes are placed by bar index and already reach the margin; higher ones are placed by time
+                if slot > 0
+                    b.set_right(math.max(b.get_right(), t1))
                 if slot > 0 and not shown
                     htf_tags.push(label.new(bar_index + 6, (b.get_top() + b.get_bottom()) / 2, nm + (is_supply ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick), xloc=xloc.bar_index, style=label.style_label_left, color=color.new(color.black, 25), textcolor=is_supply ? #FF5252 : #2ECC71, size=size.small))
 

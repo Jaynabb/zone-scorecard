@@ -2515,5 +2515,5 @@ if barstate.islast
             // into the zone it would make (wick to body), live, until that candle closes and the real zone is drawn
             bool up = close > sb_bh and close > open
             bool dn = close < sb_bl and close < open
-            color sc = up ? color.new(color.green, 20) : dn ? color.new(color.red, 20) : color.new(color.gray, 20)
-            sb_box := box.new(bar_index - sb_n, dn ? sb_hi : up ? sb_bh : sb_hi, bar_index + 2, dn ? sb_bl : sb_lo, border_color=sc, border_width=1, border_style=line.style_dashed, bgcolor=color.new(sc, 88), text=up ? 'FORMING DEMAND' : dn ? 'FORMING SUPPLY' : 'STANDBY', text_color=sc, text_size=size.tiny, text_halign=text.align_right, text_valign=text.align_top)
+            color sc = up ? color.new(color.green, 0) : dn ? color.new(color.red, 0) : color.new(#3A3D47, 0)
+            sb_box := box.new(bar_index - sb_n, dn ? sb_hi : up ? sb_bh : sb_hi, bar_index + 2, dn ? sb_bl : sb_lo, border_color=sc, border_width=1, border_style=line.style_dashed, bgcolor=color.new(sc, 65), text=up ? 'FORMING DEMAND' : dn ? 'FORMING SUPPLY' : 'STANDBY', text_color=sc, text_size=size.tiny, text_halign=text.align_right, text_valign=text.align_top)

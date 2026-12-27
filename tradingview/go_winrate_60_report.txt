@@ -1,0 +1,182 @@
+Jay S&D follow-up: 60% wins at 2:1 or better
+Same GO port as go_winrate_study.py, using the real zone edges.
+Markets: ES, NQ, GC, SPX, NDX. Gold is GC=F.
+Jay wants at least 2:1, and 3:1 when possible. Full exits below 2R are not tested.
+A setup is kept only when the planned target is at least 2R or at least 3R from the entry to the stop.
+A partial takes half off at +1R only when the runner still aims at 2R or 3R.
+Win = total trade R above 0. Train is the first 60 percent by time. Test is the last 40 percent.
+A 60% result counts only if train and test win rate are both above 60%, both have R above 0, and test N is at least 40.
+
+1) Rules with at least 2:1 that cleared 60% wins and positive R on train and test
+  None.
+
+2) Rules with at least 3:1 that cleared 60% wins and positive R on train and test
+  None.
+
+3) Highest test win rate at 2:1 or better, positive R on train and test, test N at least 40
+  1H all five | score 16+, near, buffer 0.25, half off at 1R, runner min 2R
+    kept 100.0% of 456 filtered GO signals
+    train n=191 win=46.1% R=+0.085 pf=1.16
+    test  n=111 win=64.0% R=+0.525 pf=2.46
+  1H ES NQ GC | score 16+, near, buffer 0.25, half off at 1R, runner min 2R
+    kept 100.0% of 340 filtered GO signals
+    train n=159 win=44.7% R=+0.033 pf=1.06
+    test  n=83 win=60.2% R=+0.417 pf=2.05
+  1H ES NQ GC | all GO, engulf, buffer 0.0, half off at 1R, runner min 2R
+    kept 58.6% of 2118 filtered GO signals
+    train n=60 win=56.7% R=+0.125 pf=1.29
+    test  n=42 win=59.5% R=+0.331 pf=1.82
+  1H all five | trend 4 and purity 4, near, buffer 0.25, half off at 1R, runner min 2R
+    kept 100.0% of 2460 filtered GO signals
+    train n=292 win=46.9% R=+0.050 pf=1.09
+    test  n=169 win=59.2% R=+0.371 pf=1.91
+  1H all five | all GO, engulf, buffer 0.0, half off at 1R, runner min 2R
+    kept 58.2% of 2575 filtered GO signals
+    train n=74 win=55.4% R=+0.114 pf=1.25
+    test  n=52 win=57.7% R=+0.229 pf=1.54
+  1H all five | New York hours, near, buffer 0.25, half off at 1R, runner min 2R
+    kept 100.0% of 982 filtered GO signals
+    train n=129 win=46.5% R=+0.056 pf=1.10
+    test  n=87 win=57.5% R=+0.280 pf=1.66
+  1H all five | all GO, near, buffer 0.25, half off at 1R, runner min 2R
+    kept 100.0% of 2575 filtered GO signals
+    train n=336 win=45.5% R=+0.002 pf=1.00
+    test  n=208 win=56.7% R=+0.326 pf=1.75
+  1H all five | score 16+, depth0.25, buffer 0.25, half off at 1R, runner min 2R
+    kept 66.2% of 456 filtered GO signals
+    train n=181 win=38.1% R=+0.003 pf=1.00
+    test  n=107 win=55.1% R=+0.541 pf=2.21
+  1H all five | score 16+, depth0.33, buffer 0.25, half off at 1R, runner min 2R
+    kept 63.6% of 456 filtered GO signals
+    train n=177 win=38.4% R=+0.002 pf=1.00
+    test  n=104 win=54.8% R=+0.612 pf=2.35
+  1H all five | score 16+, near, buffer 0.0, half off at 1R, runner min 2R
+    kept 100.0% of 456 filtered GO signals
+    train n=194 win=43.3% R=+0.129 pf=1.23
+    test  n=115 win=53.9% R=+0.449 pf=1.98
+  1H all five | trend 4 and purity 4, depth0.33, buffer 0.25, half off at 1R, runner min 2R
+    kept 72.3% of 2460 filtered GO signals
+    train n=391 win=44.2% R=+0.023 pf=1.04
+    test  n=245 win=53.9% R=+0.387 pf=1.84
+  15m all five | all GO, reject, buffer 0.25, half off at 1R, runner min 2R
+    kept 62.7% of 576 filtered GO signals
+    train n=75 win=52.0% R=+0.045 pf=1.09
+    test  n=58 win=53.4% R=+0.166 pf=1.36
+
+4) Highest test win rate at 3:1 or better, positive R on train and test, test N at least 40
+  1H all five | score 16+, near, buffer 0.25, half off at 1R, runner min 3R
+    kept 100.0% of 456 filtered GO signals
+    train n=158 win=45.6% R=+0.087 pf=1.16
+    test  n=91 win=59.3% R=+0.494 pf=2.21
+  1H all five | score 16+, depth0.33, buffer 0.25, half off at 1R, runner min 3R
+    kept 63.6% of 456 filtered GO signals
+    train n=173 win=38.7% R=+0.010 pf=1.02
+    test  n=99 win=56.6% R=+0.665 pf=2.53
+  1H all five | score 16+, depth0.25, buffer 0.25, half off at 1R, runner min 3R
+    kept 66.2% of 456 filtered GO signals
+    train n=178 win=38.2% R=+0.011 pf=1.02
+    test  n=103 win=56.3% R=+0.576 pf=2.32
+  1H all five | trend 4 and purity 4, near, buffer 0.25, half off at 1R, runner min 3R
+    kept 100.0% of 2460 filtered GO signals
+    train n=203 win=48.3% R=+0.103 pf=1.20
+    test  n=103 win=56.3% R=+0.424 pf=1.97
+  1H all five | trend 4 and purity 4, depth0.33, buffer 0.25, half off at 1R, runner min 3R
+    kept 72.3% of 2460 filtered GO signals
+    train n=269 win=41.6% R=+0.015 pf=1.03
+    test  n=152 win=55.9% R=+0.551 pf=2.25
+  1H all five | score 16+, near, buffer 0.0, half off at 1R, runner min 3R
+    kept 100.0% of 456 filtered GO signals
+    train n=186 win=43.0% R=+0.127 pf=1.22
+    test  n=104 win=55.8% R=+0.522 pf=2.18
+  1H all five | trend 4 and purity 4, near, buffer 0.0, half off at 1R, runner min 3R
+    kept 100.0% of 2460 filtered GO signals
+    train n=253 win=43.9% R=+0.076 pf=1.14
+    test  n=137 win=55.5% R=+0.472 pf=2.06
+  1H all five | New York hours, near, buffer 0.25, half off at 1R, runner min 3R
+    kept 100.0% of 982 filtered GO signals
+    train n=81 win=43.2% R=+0.077 pf=1.14
+    test  n=60 win=55.0% R=+0.309 pf=1.69
+  1H ES NQ GC | score 16+, near, buffer 0.25, half off at 1R, runner min 3R
+    kept 100.0% of 340 filtered GO signals
+    train n=127 win=43.3% R=+0.013 pf=1.02
+    test  n=66 win=54.5% R=+0.368 pf=1.81
+  1H all five | all GO, near, buffer 0.25, half off at 1R, runner min 3R
+    kept 100.0% of 2575 filtered GO signals
+    train n=238 win=46.6% R=+0.043 pf=1.08
+    test  n=135 win=54.1% R=+0.366 pf=1.80
+  1H ES NQ GC | trend 4 and purity 4, near, buffer 0.0, half off at 1R, runner min 3R
+    kept 100.0% of 2026 filtered GO signals
+    train n=212 win=42.5% R=+0.004 pf=1.01
+    test  n=103 win=52.4% R=+0.363 pf=1.76
+  15m all five | all GO, reject, buffer 0.25, half off at 1R, runner min 3R
+    kept 62.7% of 576 filtered GO signals
+    train n=55 win=52.7% R=+0.068 pf=1.14
+    test  n=50 win=52.0% R=+0.135 pf=1.28
+
+5) Plain reading
+  No tested rule reached 60% wins with positive R on both train and test at 2:1 or 3:1, with test N at least 40.
+  Best profitable 2:1 test win rate: 64.0% at +0.525R, n=111. 1H all five | score 16+, near, buffer 0.25, half off at 1R, runner min 2R
+  Best profitable 3:1 test win rate: 59.3% at +0.494R, n=91. 1H all five | score 16+, near, buffer 0.25, half off at 1R, runner min 3R
+  jay_sd.pine defaults were not changed.
+
+6) Fixed 2R and 3R baselines, near edge, stop at the far edge
+  1H ES NQ GC | exit 2r min 2R
+    train n=1269 win=34.1% R=+0.023 pf=1.03
+    test  n=844 win=37.4% R=+0.120 pf=1.19
+  1H ES NQ GC | exit 3r min 3R
+    train n=1269 win=25.1% R=+0.004 pf=1.01
+    test  n=844 win=28.4% R=+0.131 pf=1.18
+  1H ES NQ GC | exit opp min 2R
+    train n=331 win=16.3% R=-0.083 pf=0.90
+    test  n=202 win=25.2% R=+0.495 pf=1.66
+  1H ES NQ GC | exit opp min 3R
+    train n=239 win=13.0% R=-0.054 pf=0.94
+    test  n=135 win=23.7% R=+0.745 pf=1.98
+  1H ES NQ GC | exit ema min 3R
+    train n=239 win=14.6% R=-0.014 pf=0.98
+    test  n=135 win=27.4% R=+0.384 pf=1.75
+  1H all five | exit 2r min 2R
+    train n=1538 win=33.6% R=+0.006 pf=1.01
+    test  n=1023 win=37.7% R=+0.130 pf=1.21
+  1H all five | exit 3r min 3R
+    train n=1538 win=24.7% R=-0.013 pf=0.98
+    test  n=1023 win=29.6% R=+0.177 pf=1.25
+  1H all five | exit opp min 2R
+    train n=400 win=17.2% R=+0.012 pf=1.01
+    test  n=251 win=25.1% R=+0.682 pf=1.91
+  1H all five | exit opp min 3R
+    train n=294 win=14.6% R=+0.077 pf=1.09
+    test  n=172 win=23.3% R=+0.986 pf=2.28
+  1H all five | exit ema min 3R
+    train n=294 win=16.3% R=+0.080 pf=1.14
+    test  n=172 win=26.7% R=+0.465 pf=1.95
+  4H all five | exit 2r min 2R
+    train n=441 win=32.7% R=-0.020 pf=0.97
+    test  n=294 win=32.7% R=-0.027 pf=0.96
+  4H all five | exit 3r min 3R
+    train n=441 win=24.9% R=-0.002 pf=1.00
+    test  n=294 win=26.2% R=+0.025 pf=1.03
+  4H all five | exit opp min 2R
+    train n=109 win=16.5% R=-0.127 pf=0.85
+    test  n=85 win=22.4% R=+0.092 pf=1.12
+  4H all five | exit opp min 3R
+    train n=77 win=10.4% R=-0.212 pf=0.76
+    test  n=57 win=19.3% R=+0.118 pf=1.15
+  4H all five | exit ema min 3R
+    train n=77 win=15.6% R=+0.373 pf=1.53
+    test  n=57 win=15.8% R=-0.018 pf=0.98
+  Daily all five | exit 2r min 2R
+    train n=440 win=34.8% R=+0.043 pf=1.07
+    test  n=294 win=37.1% R=+0.113 pf=1.18
+  Daily all five | exit 3r min 3R
+    train n=440 win=30.0% R=+0.200 pf=1.29
+    test  n=294 win=29.3% R=+0.164 pf=1.23
+  Daily all five | exit opp min 2R
+    train n=64 win=23.4% R=+0.155 pf=1.20
+    test  n=27 win=29.6% R=+0.289 pf=1.41
+  Daily all five | exit opp min 3R
+    train n=36 win=16.7% R=+0.224 pf=1.27
+    test  n=16 win=25.0% R=+0.371 pf=1.49
+  Daily all five | exit ema min 3R
+    train n=36 win=19.4% R=+0.148 pf=1.27
+    test  n=16 win=37.5% R=+0.140 pf=1.28

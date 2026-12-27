@@ -1,0 +1,461 @@
+Tap and BOS study, non-repainting
+Pivot 4 left and 4 right. The pivot is usable only after the 4 right bars close.
+Higher timeframe structure uses swing length 7 and closed candles only.
+Stop is the far side of the pivot candle. A later bar that trades through the stop is -1R.
+If stop and target trade on the same bar, the stop is counted first.
+One trade at a time per market and timeframe pair.
+Win means R above 0. Train is the first 60 percent by time. Test is the last 40 percent.
+5m and 15m candles cover about 8 weeks. 1H candles cover about 2 years.
+Asia is 18:00 to 03:00 New York time. New York session is 09:30 to 16:00.
+VWAP resets at 18:00 New York time. SPX and NDX use their own Yahoo volume.
+This is a Python port on Yahoo candles, not a TradingView export.
+
+ES | 5m entry, 1H structure | raw setups 80 | 2R trades 59
+  1.5R: train n=37 win=35.1% R=-0.122 pf=0.81 | test n=25 win=60.0% R=+0.479 pf=2.20
+  2R: train n=35 win=28.6% R=-0.180 pf=0.75 | test n=24 win=45.8% R=+0.333 pf=1.61
+  3R: train n=34 win=26.5% R=-0.043 pf=0.94 | test n=22 win=36.4% R=+0.363 pf=1.57
+  9 EMA: train n=47 win=36.2% R=-0.084 pf=0.64 | test n=32 win=43.8% R=+0.131 pf=1.68
+  2R VWAP trend: train n=24 win=37.5% R=+0.070 pf=1.11 | test n=16 win=43.8% R=+0.249 pf=1.44
+  2R 20 EMA trend: train n=35 win=31.4% R=-0.095 pf=0.86 | test n=23 win=43.5% R=+0.260 pf=1.46
+  2R 50 EMA trend: train n=26 win=26.9% R=-0.192 pf=0.74 | test n=18 win=44.4% R=+0.204 pf=1.37
+  2R 200 EMA trend: train n=23 win=26.1% R=-0.217 pf=0.71 | test n=16 win=37.5% R=-0.020 pf=0.97
+  2R asia: train n=10 win=20.0% R=-0.400 pf=0.50 | test n=7 win=85.7% R=+1.571 pf=12.00
+  2R ny: train n=14 win=28.6% R=-0.237 pf=0.67 | test n=10 win=20.0% R=-0.501 pf=0.37
+  2R other: train n=11 win=36.4% R=+0.091 pf=1.14 | test n=7 win=42.9% R=+0.286 pf=1.50
+ES | 5m entry, 4H structure | raw setups 95 | 2R trades 62
+  1.5R: train n=38 win=28.9% R=-0.276 pf=0.61 | test n=26 win=46.2% R=+0.154 pf=1.29
+  2R: train n=37 win=24.3% R=-0.306 pf=0.60 | test n=25 win=36.0% R=+0.064 pf=1.10
+  3R: train n=35 win=20.0% R=-0.341 pf=0.57 | test n=23 win=34.8% R=+0.331 pf=1.51
+  9 EMA: train n=54 win=35.2% R=+0.069 pf=1.30 | test n=36 win=38.9% R=+0.041 pf=1.20
+  2R VWAP trend: train n=23 win=26.1% R=-0.274 pf=0.63 | test n=15 win=33.3% R=-0.026 pf=0.96
+  2R 20 EMA trend: train n=36 win=25.0% R=-0.286 pf=0.62 | test n=24 win=37.5% R=+0.109 pf=1.17
+  2R 50 EMA trend: train n=28 win=28.6% R=-0.190 pf=0.73 | test n=19 win=31.6% R=-0.073 pf=0.89
+  2R 200 EMA trend: train n=17 win=17.6% R=-0.471 pf=0.43 | test n=12 win=41.7% R=-0.056 pf=0.90
+  2R asia: train n=12 win=8.3% R=-0.750 pf=0.18 | test n=8 win=50.0% R=+0.500 pf=2.00
+  2R ny: train n=14 win=35.7% R=-0.022 pf=0.97 | test n=10 win=30.0% R=-0.139 pf=0.80
+  2R other: train n=11 win=27.3% R=-0.182 pf=0.75 | test n=7 win=28.6% R=-0.143 pf=0.80
+ES | 15m entry, 1H structure | raw setups 23 | 2R trades 19
+  1.5R: train n=11 win=36.4% R=-0.091 pf=0.86 | test n=8 win=37.5% R=-0.100 pf=0.84
+  2R: train n=11 win=36.4% R=+0.091 pf=1.14 | test n=8 win=37.5% R=+0.025 pf=1.04
+  3R: train n=10 win=40.0% R=+0.322 pf=1.54 | test n=7 win=28.6% R=-0.114 pf=0.84
+  9 EMA: train n=13 win=23.1% R=-0.005 pf=0.98 | test n=9 win=44.4% R=+0.049 pf=1.25
+  2R VWAP trend: train n=10 win=30.0% R=-0.100 pf=0.86 | test n=6 win=50.0% R=+0.367 pf=1.73
+  2R 20 EMA trend: train n=9 win=33.3% R=+0.000 pf=1.00 | test n=6 win=33.3% R=-0.133 pf=0.80
+  2R 50 EMA trend: train n=9 win=33.3% R=+0.000 pf=1.00 | test n=6 win=33.3% R=-0.133 pf=0.80
+  2R 200 EMA trend: train n=10 win=30.0% R=-0.100 pf=0.86 | test n=6 win=33.3% R=-0.133 pf=0.80
+  2R asia: train n=4 win=25.0% R=-0.250 pf=0.67 | test n=2 win=50.0% R=+0.500 pf=2.00
+  2R ny: train n=5 win=40.0% R=+0.200 pf=1.33 | test n=3 win=33.3% R=-0.267 pf=0.60
+  2R other: train n=3 win=33.3% R=+0.000 pf=1.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+ES | 15m entry, 4H structure | raw setups 33 | 2R trades 24
+  1.5R: train n=16 win=31.2% R=-0.219 pf=0.68 | test n=10 win=40.0% R=-0.031 pf=0.95
+  2R: train n=14 win=21.4% R=-0.357 pf=0.55 | test n=10 win=40.0% R=+0.120 pf=1.20
+  3R: train n=13 win=23.1% R=-0.077 pf=0.90 | test n=9 win=33.3% R=+0.333 pf=1.50
+  9 EMA: train n=19 win=21.1% R=+0.542 pf=3.66 | test n=13 win=30.8% R=-0.178 pf=0.38
+  2R VWAP trend: train n=12 win=25.0% R=-0.250 pf=0.67 | test n=8 win=37.5% R=+0.023 pf=1.04
+  2R 20 EMA trend: train n=13 win=23.1% R=-0.308 pf=0.60 | test n=8 win=50.0% R=+0.400 pf=1.80
+  2R 50 EMA trend: train n=11 win=18.2% R=-0.455 pf=0.44 | test n=7 win=42.9% R=+0.170 pf=1.30
+  2R 200 EMA trend: train n=8 win=12.5% R=-0.625 pf=0.29 | test n=5 win=60.0% R=+0.640 pf=2.60
+  2R asia: train n=6 win=0.0% R=-1.000 pf=0.00 | test n=4 win=25.0% R=-0.250 pf=0.67
+  2R ny: train n=5 win=20.0% R=-0.400 pf=0.50 | test n=3 win=66.7% R=+0.733 pf=3.20
+  2R other: train n=4 win=50.0% R=+0.500 pf=2.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+ES | 1H entry, 4H structure | raw setups 105 | 2R trades 61
+  1.5R: train n=43 win=48.8% R=+0.221 pf=1.43 | test n=28 win=42.9% R=+0.050 pf=1.09
+  2R: train n=37 win=43.2% R=+0.317 pf=1.58 | test n=24 win=37.5% R=+0.058 pf=1.10
+  3R: train n=32 win=25.0% R=+0.011 pf=1.02 | test n=22 win=22.7% R=-0.255 pf=0.66
+  9 EMA: train n=59 win=32.2% R=+0.040 pf=1.23 | test n=40 win=40.0% R=+0.032 pf=1.17
+  2R VWAP trend: train n=35 win=42.9% R=+0.307 pf=1.56 | test n=24 win=41.7% R=+0.183 pf=1.33
+  2R 20 EMA trend: train n=34 win=47.1% R=+0.433 pf=1.85 | test n=22 win=36.4% R=+0.018 pf=1.03
+  2R 50 EMA trend: train n=31 win=51.6% R=+0.572 pf=2.24 | test n=21 win=28.6% R=-0.220 pf=0.68
+  2R 200 EMA trend: train n=31 win=41.9% R=+0.282 pf=1.51 | test n=20 win=35.0% R=-0.031 pf=0.95
+  2R asia: train n=10 win=30.0% R=-0.100 pf=0.86 | test n=7 win=42.9% R=+0.286 pf=1.50
+  2R ny: train n=14 win=57.1% R=+0.766 pf=3.03 | test n=10 win=40.0% R=+0.039 pf=1.07
+  2R other: train n=12 win=33.3% R=+0.000 pf=1.00 | test n=8 win=37.5% R=+0.125 pf=1.20
+ES | 1H entry, Daily structure | raw setups 123 | 2R trades 60
+  1.5R: train n=42 win=50.0% R=+0.239 pf=1.50 | test n=28 win=42.9% R=+0.035 pf=1.06
+  2R: train n=36 win=47.2% R=+0.379 pf=1.75 | test n=24 win=41.7% R=+0.187 pf=1.32
+  3R: train n=28 win=32.1% R=+0.185 pf=1.30 | test n=19 win=31.6% R=+0.030 pf=1.04
+  9 EMA: train n=69 win=36.2% R=+0.057 pf=1.34 | test n=46 win=32.6% R=-0.018 pf=0.91
+  2R VWAP trend: train n=35 win=42.9% R=+0.268 pf=1.51 | test n=24 win=41.7% R=+0.187 pf=1.32
+  2R 20 EMA trend: train n=34 win=52.9% R=+0.548 pf=2.23 | test n=23 win=39.1% R=+0.108 pf=1.18
+  2R 50 EMA trend: train n=32 win=53.1% R=+0.552 pf=2.25 | test n=22 win=36.4% R=+0.022 pf=1.04
+  2R 200 EMA trend: train n=29 win=48.3% R=+0.402 pf=1.82 | test n=19 win=36.8% R=+0.026 pf=1.04
+  2R asia: train n=8 win=50.0% R=+0.500 pf=2.00 | test n=5 win=40.0% R=+0.200 pf=1.33
+  2R ny: train n=17 win=58.8% R=+0.546 pf=2.33 | test n=11 win=36.4% R=+0.091 pf=1.14
+  2R other: train n=11 win=27.3% R=-0.105 pf=0.84 | test n=8 win=50.0% R=+0.500 pf=2.00
+NQ | 5m entry, 1H structure | raw setups 82 | 2R trades 54
+  1.5R: train n=34 win=41.2% R=+0.004 pf=1.01 | test n=23 win=34.8% R=-0.130 pf=0.80
+  2R: train n=32 win=31.2% R=-0.137 pf=0.80 | test n=22 win=31.8% R=-0.045 pf=0.93
+  3R: train n=29 win=27.6% R=+0.013 pf=1.02 | test n=20 win=20.0% R=-0.288 pf=0.64
+  9 EMA: train n=47 win=34.0% R=-0.083 pf=0.59 | test n=31 win=22.6% R=-0.174 pf=0.32
+  2R VWAP trend: train n=23 win=26.1% R=-0.309 pf=0.58 | test n=15 win=33.3% R=+0.000 pf=1.00
+  2R 20 EMA trend: train n=31 win=32.3% R=-0.109 pf=0.84 | test n=20 win=30.0% R=-0.100 pf=0.86
+  2R 50 EMA trend: train n=27 win=29.6% R=-0.171 pf=0.76 | test n=18 win=33.3% R=-0.042 pf=0.94
+  2R 200 EMA trend: train n=25 win=32.0% R=-0.205 pf=0.70 | test n=16 win=31.2% R=-0.062 pf=0.91
+  2R asia: train n=10 win=30.0% R=-0.100 pf=0.86 | test n=6 win=50.0% R=+0.500 pf=2.00
+  2R ny: train n=14 win=14.3% R=-0.687 pf=0.20 | test n=10 win=40.0% R=+0.125 pf=1.21
+  2R other: train n=8 win=50.0% R=+0.500 pf=2.00 | test n=6 win=16.7% R=-0.500 pf=0.40
+NQ | 5m entry, 4H structure | raw setups 95 | 2R trades 59
+  1.5R: train n=38 win=42.1% R=+0.016 pf=1.03 | test n=25 win=40.0% R=+0.010 pf=1.02
+  2R: train n=35 win=28.6% R=-0.189 pf=0.74 | test n=24 win=29.2% R=-0.086 pf=0.87
+  3R: train n=33 win=30.3% R=+0.133 pf=1.19 | test n=22 win=18.2% R=-0.198 pf=0.73
+  9 EMA: train n=53 win=39.6% R=-0.047 pf=0.75 | test n=36 win=25.0% R=-0.195 pf=0.19
+  2R VWAP trend: train n=22 win=22.7% R=-0.404 pf=0.48 | test n=14 win=35.7% R=+0.053 pf=1.09
+  2R 20 EMA trend: train n=33 win=30.3% R=-0.140 pf=0.80 | test n=22 win=27.3% R=-0.139 pf=0.80
+  2R 50 EMA trend: train n=29 win=31.0% R=-0.125 pf=0.82 | test n=19 win=31.6% R=-0.066 pf=0.90
+  2R 200 EMA trend: train n=22 win=31.8% R=-0.198 pf=0.71 | test n=14 win=35.7% R=+0.053 pf=1.09
+  2R asia: train n=11 win=36.4% R=+0.091 pf=1.14 | test n=7 win=57.1% R=+0.714 pf=2.67
+  2R ny: train n=11 win=18.2% R=-0.602 pf=0.26 | test n=8 win=25.0% R=-0.250 pf=0.67
+  2R other: train n=13 win=30.8% R=-0.077 pf=0.89 | test n=9 win=11.1% R=-0.563 pf=0.28
+NQ | 15m entry, 1H structure | raw setups 25 | 2R trades 15
+  1.5R: train n=9 win=33.3% R=-0.167 pf=0.75 | test n=6 win=33.3% R=-0.096 pf=0.84
+  2R: train n=9 win=22.2% R=-0.333 pf=0.57 | test n=6 win=33.3% R=+0.071 pf=1.12
+  3R: train n=8 win=12.5% R=-0.500 pf=0.43 | test n=5 win=20.0% R=-0.115 pf=0.84
+  9 EMA: train n=14 win=28.6% R=-0.132 pf=0.40 | test n=10 win=50.0% R=-0.001 pf=1.00
+  2R VWAP trend: train n=8 win=25.0% R=-0.250 pf=0.67 | test n=5 win=40.0% R=+0.285 pf=1.55
+  2R 20 EMA trend: train n=8 win=25.0% R=-0.250 pf=0.67 | test n=5 win=20.0% R=-0.315 pf=0.56
+  2R 50 EMA trend: train n=7 win=28.6% R=-0.143 pf=0.80 | test n=4 win=25.0% R=-0.144 pf=0.78
+  2R 200 EMA trend: train n=8 win=12.5% R=-0.625 pf=0.29 | test n=5 win=40.0% R=+0.285 pf=1.55
+  2R asia: train n=2 win=0.0% R=-1.000 pf=0.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+  2R ny: train n=4 win=50.0% R=+0.500 pf=2.00 | test n=3 win=0.0% R=-0.859 pf=0.00
+  2R other: train n=2 win=0.0% R=-1.000 pf=0.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+NQ | 15m entry, 4H structure | raw setups 32 | 2R trades 20
+  1.5R: train n=13 win=46.2% R=+0.154 pf=1.29 | test n=8 win=37.5% R=-0.062 pf=0.90
+  2R: train n=12 win=41.7% R=+0.250 pf=1.43 | test n=8 win=25.0% R=-0.250 pf=0.67
+  3R: train n=11 win=36.4% R=+0.455 pf=1.71 | test n=8 win=25.0% R=+0.000 pf=1.00
+  9 EMA: train n=18 win=33.3% R=-0.120 pf=0.48 | test n=12 win=41.7% R=-0.011 pf=0.93
+  2R VWAP trend: train n=10 win=50.0% R=+0.500 pf=2.00 | test n=7 win=28.6% R=-0.320 pf=0.55
+  2R 20 EMA trend: train n=12 win=41.7% R=+0.250 pf=1.43 | test n=8 win=25.0% R=-0.405 pf=0.46
+  2R 50 EMA trend: train n=8 win=62.5% R=+0.875 pf=3.33 | test n=6 win=33.3% R=-0.207 pf=0.69
+  2R 200 EMA trend: train n=7 win=14.3% R=-0.571 pf=0.33 | test n=4 win=50.0% R=+0.189 pf=1.38
+  2R asia: train n=5 win=40.0% R=+0.200 pf=1.33 | test n=3 win=33.3% R=+0.000 pf=1.00
+  2R ny: train n=4 win=50.0% R=+0.500 pf=2.00 | test n=2 win=0.0% R=-1.000 pf=0.00
+  2R other: train n=4 win=25.0% R=-0.250 pf=0.67 | test n=2 win=50.0% R=+0.500 pf=2.00
+NQ | 1H entry, 4H structure | raw setups 89 | 2R trades 49
+  1.5R: train n=34 win=38.2% R=-0.033 pf=0.95 | test n=22 win=36.4% R=-0.091 pf=0.85
+  2R: train n=29 win=27.6% R=-0.159 pf=0.78 | test n=20 win=35.0% R=+0.025 pf=1.04
+  3R: train n=25 win=20.0% R=-0.234 pf=0.70 | test n=17 win=23.5% R=-0.124 pf=0.82
+  9 EMA: train n=51 win=27.5% R=-0.104 pf=0.53 | test n=34 win=38.2% R=+0.026 pf=1.12
+  2R VWAP trend: train n=29 win=27.6% R=-0.159 pf=0.78 | test n=19 win=31.6% R=-0.079 pf=0.88
+  2R 20 EMA trend: train n=26 win=34.6% R=+0.053 pf=1.08 | test n=18 win=33.3% R=-0.028 pf=0.96
+  2R 50 EMA trend: train n=25 win=32.0% R=-0.025 pf=0.96 | test n=17 win=35.3% R=+0.030 pf=1.05
+  2R 200 EMA trend: train n=26 win=30.8% R=-0.062 pf=0.91 | test n=17 win=29.4% R=-0.147 pf=0.78
+  2R asia: train n=6 win=33.3% R=+0.000 pf=1.00 | test n=4 win=25.0% R=-0.250 pf=0.67
+  2R ny: train n=9 win=33.3% R=+0.043 pf=1.07 | test n=6 win=50.0% R=+0.291 pf=1.58
+  2R other: train n=14 win=28.6% R=-0.143 pf=0.80 | test n=10 win=20.0% R=-0.324 pf=0.55
+NQ | 1H entry, Daily structure | raw setups 112 | 2R trades 52
+  1.5R: train n=36 win=38.9% R=-0.078 pf=0.87 | test n=24 win=33.3% R=-0.137 pf=0.77
+  2R: train n=31 win=41.9% R=+0.185 pf=1.33 | test n=21 win=28.6% R=-0.133 pf=0.79
+  3R: train n=28 win=32.1% R=+0.052 pf=1.08 | test n=19 win=26.3% R=-0.107 pf=0.84
+  9 EMA: train n=65 win=33.8% R=-0.010 pf=0.94 | test n=43 win=37.2% R=+0.025 pf=1.13
+  2R VWAP trend: train n=30 win=40.0% R=+0.107 pf=1.18 | test n=20 win=35.0% R=+0.060 pf=1.10
+  2R 20 EMA trend: train n=27 win=44.4% R=+0.249 pf=1.46 | test n=18 win=27.8% R=-0.155 pf=0.76
+  2R 50 EMA trend: train n=26 win=46.2% R=+0.297 pf=1.57 | test n=17 win=29.4% R=-0.105 pf=0.83
+  2R 200 EMA trend: train n=22 win=40.9% R=+0.124 pf=1.22 | test n=14 win=35.7% R=+0.036 pf=1.06
+  2R asia: train n=8 win=50.0% R=+0.566 pf=2.30 | test n=6 win=33.3% R=+0.000 pf=1.00
+  2R ny: train n=14 win=28.6% R=-0.268 pf=0.62 | test n=9 win=44.4% R=+0.194 pf=1.35
+  2R other: train n=9 win=55.6% R=+0.550 pf=2.24 | test n=6 win=0.0% R=-0.756 pf=0.00
+GC | 5m entry, 1H structure | raw setups 94 | 2R trades 57
+  1.5R: train n=35 win=40.0% R=-0.008 pf=0.99 | test n=23 win=39.1% R=-0.022 pf=0.96
+  2R: train n=34 win=35.3% R=+0.012 pf=1.02 | test n=23 win=30.4% R=-0.087 pf=0.88
+  3R: train n=34 win=32.4% R=+0.269 pf=1.42 | test n=23 win=13.0% R=-0.478 pf=0.45
+  9 EMA: train n=55 win=27.3% R=-0.043 pf=0.82 | test n=36 win=33.3% R=-0.069 pf=0.70
+  2R VWAP trend: train n=22 win=40.9% R=+0.111 pf=1.19 | test n=14 win=28.6% R=-0.143 pf=0.80
+  2R 20 EMA trend: train n=31 win=38.7% R=+0.110 pf=1.19 | test n=21 win=28.6% R=-0.143 pf=0.80
+  2R 50 EMA trend: train n=25 win=40.0% R=+0.137 pf=1.24 | test n=16 win=31.2% R=-0.062 pf=0.91
+  2R 200 EMA trend: train n=20 win=50.0% R=+0.373 pf=1.75 | test n=14 win=14.3% R=-0.503 pf=0.36
+  2R asia: train n=14 win=42.9% R=+0.162 pf=1.28 | test n=10 win=40.0% R=+0.200 pf=1.33
+  2R ny: train n=7 win=57.1% R=+0.736 pf=3.52 | test n=5 win=0.0% R=-1.000 pf=0.00
+  2R other: train n=13 win=23.1% R=-0.308 pf=0.60 | test n=8 win=25.0% R=-0.250 pf=0.67
+GC | 5m entry, 4H structure | raw setups 89 | 2R trades 58
+  1.5R: train n=35 win=42.9% R=+0.036 pf=1.06 | test n=24 win=45.8% R=+0.146 pf=1.27
+  2R: train n=35 win=31.4% R=-0.130 pf=0.81 | test n=23 win=34.8% R=+0.043 pf=1.07
+  3R: train n=35 win=25.7% R=-0.023 pf=0.97 | test n=23 win=26.1% R=+0.043 pf=1.06
+  9 EMA: train n=52 win=21.2% R=-0.126 pf=0.49 | test n=35 win=42.9% R=+0.164 pf=1.77
+  2R VWAP trend: train n=23 win=26.1% R=-0.328 pf=0.56 | test n=15 win=40.0% R=+0.200 pf=1.33
+  2R 20 EMA trend: train n=32 win=31.2% R=-0.142 pf=0.79 | test n=22 win=31.8% R=-0.045 pf=0.93
+  2R 50 EMA trend: train n=24 win=37.5% R=+0.019 pf=1.03 | test n=16 win=50.0% R=+0.500 pf=2.00
+  2R 200 EMA trend: train n=19 win=36.8% R=-0.029 pf=0.95 | test n=13 win=30.8% R=-0.077 pf=0.89
+  2R asia: train n=13 win=30.8% R=-0.210 pf=0.70 | test n=9 win=44.4% R=+0.333 pf=1.60
+  2R ny: train n=10 win=60.0% R=+0.719 pf=2.80 | test n=7 win=14.3% R=-0.571 pf=0.33
+  2R other: train n=11 win=18.2% R=-0.455 pf=0.44 | test n=8 win=25.0% R=-0.250 pf=0.67
+GC | 15m entry, 1H structure | raw setups 25 | 2R trades 17
+  1.5R: train n=11 win=45.5% R=+0.136 pf=1.25 | test n=7 win=42.9% R=+0.071 pf=1.12
+  2R: train n=10 win=40.0% R=+0.200 pf=1.33 | test n=7 win=28.6% R=-0.143 pf=0.80
+  3R: train n=11 win=36.4% R=+0.455 pf=1.71 | test n=7 win=14.3% R=-0.429 pf=0.50
+  9 EMA: train n=15 win=53.3% R=+0.127 pf=2.20 | test n=10 win=10.0% R=-0.208 pf=0.15
+  2R VWAP trend: train n=6 win=33.3% R=+0.000 pf=1.00 | test n=4 win=0.0% R=-1.000 pf=0.00
+  2R 20 EMA trend: train n=10 win=40.0% R=+0.200 pf=1.33 | test n=6 win=16.7% R=-0.500 pf=0.40
+  2R 50 EMA trend: train n=7 win=28.6% R=-0.143 pf=0.80 | test n=4 win=0.0% R=-1.000 pf=0.00
+  2R 200 EMA trend: train n=6 win=50.0% R=+0.500 pf=2.00 | test n=4 win=25.0% R=-0.250 pf=0.67
+  2R asia: train n=3 win=66.7% R=+1.000 pf=4.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+  2R ny: train n=2 win=0.0% R=-1.000 pf=0.00 | test n=2 win=0.0% R=-1.000 pf=0.00
+  2R other: train n=5 win=40.0% R=+0.200 pf=1.33 | test n=3 win=33.3% R=+0.000 pf=1.00
+GC | 15m entry, 4H structure | raw setups 27 | 2R trades 19
+  1.5R: train n=12 win=58.3% R=+0.458 pf=2.10 | test n=8 win=50.0% R=+0.250 pf=1.50
+  2R: train n=11 win=54.5% R=+0.636 pf=2.40 | test n=8 win=50.0% R=+0.500 pf=2.00
+  3R: train n=11 win=36.4% R=+0.455 pf=1.71 | test n=8 win=37.5% R=+0.500 pf=1.80
+  9 EMA: train n=16 win=56.2% R=+0.086 pf=2.00 | test n=11 win=27.3% R=+0.066 pf=1.34
+  2R VWAP trend: train n=7 win=42.9% R=+0.286 pf=1.50 | test n=4 win=25.0% R=-0.250 pf=0.67
+  2R 20 EMA trend: train n=11 win=54.5% R=+0.636 pf=2.40 | test n=7 win=42.9% R=+0.286 pf=1.50
+  2R 50 EMA trend: train n=6 win=50.0% R=+0.500 pf=2.00 | test n=4 win=0.0% R=-1.000 pf=0.00
+  2R 200 EMA trend: train n=7 win=57.1% R=+0.714 pf=2.67 | test n=4 win=25.0% R=-0.250 pf=0.67
+  2R asia: train n=4 win=75.0% R=+1.250 pf=6.00 | test n=3 win=66.7% R=+1.000 pf=4.00
+  2R ny: train n=4 win=25.0% R=-0.250 pf=0.67 | test n=3 win=33.3% R=+0.000 pf=1.00
+  2R other: train n=3 win=66.7% R=+1.000 pf=4.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+GC | 1H entry, 4H structure | raw setups 100 | 2R trades 61
+  1.5R: train n=38 win=52.6% R=+0.279 pf=1.59 | test n=26 win=38.5% R=-0.038 pf=0.94
+  2R: train n=37 win=43.2% R=+0.246 pf=1.43 | test n=24 win=33.3% R=-0.021 pf=0.97
+  3R: train n=35 win=42.9% R=+0.547 pf=1.96 | test n=23 win=30.4% R=+0.071 pf=1.10
+  9 EMA: train n=59 win=27.1% R=-0.078 pf=0.63 | test n=40 win=35.0% R=+0.011 pf=1.07
+  2R VWAP trend: train n=32 win=37.5% R=+0.065 pf=1.10 | test n=22 win=50.0% R=+0.414 pf=1.83
+  2R 20 EMA trend: train n=35 win=45.7% R=+0.317 pf=1.58 | test n=24 win=33.3% R=-0.021 pf=0.97
+  2R 50 EMA trend: train n=31 win=48.4% R=+0.360 pf=1.70 | test n=20 win=30.0% R=-0.125 pf=0.82
+  2R 200 EMA trend: train n=33 win=48.5% R=+0.397 pf=1.77 | test n=22 win=31.8% R=-0.068 pf=0.90
+  2R asia: train n=19 win=31.6% R=-0.053 pf=0.92 | test n=12 win=33.3% R=+0.000 pf=1.00
+  2R ny: train n=4 win=50.0% R=+0.022 pf=1.04 | test n=2 win=0.0% R=-1.000 pf=0.00
+  2R other: train n=14 win=57.1% R=+0.714 pf=2.67 | test n=10 win=40.0% R=+0.150 pf=1.25
+GC | 1H entry, Daily structure | raw setups 117 | 2R trades 59
+  1.5R: train n=40 win=57.5% R=+0.402 pf=1.95 | test n=27 win=55.6% R=+0.285 pf=1.64
+  2R: train n=35 win=54.3% R=+0.533 pf=2.17 | test n=24 win=50.0% R=+0.300 pf=1.60
+  3R: train n=32 win=56.2% R=+0.880 pf=3.01 | test n=21 win=42.9% R=+0.295 pf=1.52
+  9 EMA: train n=69 win=31.9% R=-0.060 pf=0.67 | test n=46 win=37.0% R=+0.055 pf=1.30
+  2R VWAP trend: train n=35 win=51.4% R=+0.448 pf=1.92 | test n=23 win=52.2% R=+0.357 pf=1.75
+  2R 20 EMA trend: train n=34 win=55.9% R=+0.578 pf=2.31 | test n=22 win=50.0% R=+0.282 pf=1.56
+  2R 50 EMA trend: train n=27 win=55.6% R=+0.509 pf=2.15 | test n=18 win=44.4% R=+0.067 pf=1.12
+  2R 200 EMA trend: train n=26 win=53.8% R=+0.487 pf=2.06 | test n=17 win=47.1% R=+0.196 pf=1.37
+  2R asia: train n=13 win=30.8% R=-0.077 pf=0.89 | test n=8 win=25.0% R=-0.250 pf=0.67
+  2R ny: train n=7 win=57.1% R=+0.441 pf=2.03 | test n=4 win=75.0% R=+0.174 pf=1.70
+  2R other: train n=16 win=68.8% R=+0.974 pf=4.12 | test n=11 win=63.6% R=+0.864 pf=3.38
+SPX | 5m entry, 1H structure | raw setups 24 | 2R trades 20
+  1.5R: train n=12 win=16.7% R=-0.583 pf=0.30 | test n=8 win=50.0% R=+0.250 pf=1.50
+  2R: train n=12 win=16.7% R=-0.500 pf=0.40 | test n=8 win=50.0% R=+0.474 pf=1.95
+  3R: train n=12 win=16.7% R=-0.333 pf=0.60 | test n=8 win=37.5% R=+0.349 pf=1.56
+  9 EMA: train n=14 win=7.1% R=-0.234 pf=0.20 | test n=10 win=20.0% R=-0.196 pf=0.29
+  2R VWAP trend: train n=9 win=11.1% R=-0.667 pf=0.25 | test n=6 win=50.0% R=+0.465 pf=1.93
+  2R 20 EMA trend: train n=11 win=27.3% R=-0.182 pf=0.75 | test n=7 win=42.9% R=+0.256 pf=1.45
+  2R 50 EMA trend: train n=7 win=28.6% R=-0.143 pf=0.80 | test n=5 win=60.0% R=+0.758 pf=2.90
+  2R 200 EMA trend: train n=8 win=25.0% R=-0.250 pf=0.67 | test n=5 win=60.0% R=+0.758 pf=2.90
+  2R asia: train n=0 | test n=0
+  2R ny: train n=12 win=16.7% R=-0.500 pf=0.40 | test n=8 win=50.0% R=+0.474 pf=1.95
+  2R other: train n=0 | test n=0
+SPX | 5m entry, 4H structure | raw setups 20 | 2R trades 19
+  1.5R: train n=11 win=27.3% R=-0.318 pf=0.56 | test n=8 win=37.5% R=-0.062 pf=0.90
+  2R: train n=11 win=27.3% R=-0.182 pf=0.75 | test n=8 win=37.5% R=+0.125 pf=1.20
+  3R: train n=11 win=27.3% R=+0.091 pf=1.12 | test n=7 win=42.9% R=+0.625 pf=2.09
+  9 EMA: train n=11 win=18.2% R=+0.459 pf=2.45 | test n=8 win=25.0% R=+0.120 pf=1.74
+  2R VWAP trend: train n=8 win=50.0% R=+0.500 pf=2.00 | test n=5 win=20.0% R=-0.400 pf=0.50
+  2R 20 EMA trend: train n=10 win=40.0% R=+0.200 pf=1.33 | test n=6 win=33.3% R=+0.000 pf=1.00
+  2R 50 EMA trend: train n=7 win=57.1% R=+0.714 pf=2.67 | test n=5 win=20.0% R=-0.400 pf=0.50
+  2R 200 EMA trend: train n=6 win=50.0% R=+0.500 pf=2.00 | test n=4 win=25.0% R=-0.250 pf=0.67
+  2R asia: train n=0 | test n=0
+  2R ny: train n=11 win=27.3% R=-0.182 pf=0.75 | test n=8 win=37.5% R=+0.125 pf=1.20
+  2R other: train n=0 | test n=0
+SPX | 15m entry, 1H structure | raw setups 5 | 2R trades 5
+  1.5R: train n=3 win=33.3% R=-0.167 pf=0.75 | test n=2 win=50.0% R=+0.250 pf=1.50
+  2R: train n=3 win=33.3% R=+0.000 pf=1.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+  3R: train n=3 win=0.0% R=-1.000 pf=0.00 | test n=2 win=0.0% R=-1.000 pf=0.00
+  9 EMA: train n=3 win=0.0% R=-0.236 pf=0.00 | test n=2 win=50.0% R=+0.052 pf=1.57
+  2R VWAP trend: train n=2 win=0.0% R=-1.000 pf=0.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+  2R 20 EMA trend: train n=3 win=33.3% R=+0.000 pf=1.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+  2R 50 EMA trend: train n=3 win=33.3% R=+0.000 pf=1.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+  2R 200 EMA trend: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+  2R asia: train n=0 | test n=0
+  2R ny: train n=3 win=33.3% R=+0.000 pf=1.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+  2R other: train n=0 | test n=0
+SPX | 15m entry, 4H structure | raw setups 7 | 2R trades 7
+  1.5R: train n=4 win=75.0% R=+0.875 pf=4.50 | test n=3 win=66.7% R=+0.667 pf=3.00
+  2R: train n=4 win=75.0% R=+1.250 pf=6.00 | test n=3 win=66.7% R=+1.000 pf=4.00
+  3R: train n=4 win=50.0% R=+1.000 pf=3.00 | test n=3 win=33.3% R=+0.333 pf=1.50
+  9 EMA: train n=4 win=50.0% R=+3.303 pf=35.02 | test n=3 win=100.0% R=+0.185 pf=nan
+  2R VWAP trend: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=2 win=100.0% R=+2.000 pf=nan
+  2R 20 EMA trend: train n=4 win=75.0% R=+1.250 pf=6.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+  2R 50 EMA trend: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=2 win=100.0% R=+2.000 pf=nan
+  2R 200 EMA trend: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=2 win=100.0% R=+2.000 pf=nan
+  2R asia: train n=0 | test n=0
+  2R ny: train n=4 win=75.0% R=+1.250 pf=6.00 | test n=2 win=50.0% R=+0.500 pf=2.00
+  2R other: train n=1 win=100.0% R=+2.000 pf=nan | test n=0
+SPX | 1H entry, 4H structure | raw setups 18 | 2R trades 12
+  1.5R: train n=7 win=71.4% R=+0.786 pf=3.75 | test n=5 win=40.0% R=+0.000 pf=1.00
+  2R: train n=7 win=71.4% R=+1.143 pf=5.00 | test n=5 win=40.0% R=+0.200 pf=1.33
+  3R: train n=7 win=57.1% R=+1.109 pf=3.59 | test n=5 win=40.0% R=+0.600 pf=2.00
+  9 EMA: train n=11 win=45.5% R=+0.017 pf=1.13 | test n=7 win=57.1% R=+0.142 pf=2.59
+  2R VWAP trend: train n=5 win=60.0% R=+0.800 pf=3.00 | test n=3 win=0.0% R=-1.000 pf=0.00
+  2R 20 EMA trend: train n=7 win=57.1% R=+0.714 pf=2.67 | test n=4 win=50.0% R=+0.500 pf=2.00
+  2R 50 EMA trend: train n=7 win=57.1% R=+0.714 pf=2.67 | test n=4 win=50.0% R=+0.500 pf=2.00
+  2R 200 EMA trend: train n=7 win=57.1% R=+0.714 pf=2.67 | test n=5 win=40.0% R=+0.200 pf=1.33
+  2R asia: train n=0 | test n=0
+  2R ny: train n=7 win=71.4% R=+1.143 pf=5.00 | test n=5 win=40.0% R=+0.200 pf=1.33
+  2R other: train n=0 | test n=0
+SPX | 1H entry, Daily structure | raw setups 24 | 2R trades 17
+  1.5R: train n=10 win=50.0% R=+0.250 pf=1.50 | test n=7 win=42.9% R=+0.071 pf=1.12
+  2R: train n=10 win=50.0% R=+0.500 pf=2.00 | test n=7 win=42.9% R=+0.286 pf=1.50
+  3R: train n=10 win=30.0% R=+0.077 pf=1.11 | test n=7 win=42.9% R=+0.714 pf=2.25
+  9 EMA: train n=14 win=42.9% R=+0.092 pf=1.67 | test n=10 win=40.0% R=+0.009 pf=1.06
+  2R VWAP trend: train n=7 win=42.9% R=+0.286 pf=1.50 | test n=4 win=25.0% R=-0.250 pf=0.67
+  2R 20 EMA trend: train n=9 win=44.4% R=+0.333 pf=1.60 | test n=6 win=33.3% R=+0.000 pf=1.00
+  2R 50 EMA trend: train n=8 win=50.0% R=+0.500 pf=2.00 | test n=6 win=33.3% R=+0.000 pf=1.00
+  2R 200 EMA trend: train n=9 win=44.4% R=+0.333 pf=1.60 | test n=6 win=33.3% R=+0.000 pf=1.00
+  2R asia: train n=0 | test n=0
+  2R ny: train n=10 win=50.0% R=+0.500 pf=2.00 | test n=7 win=42.9% R=+0.286 pf=1.50
+  2R other: train n=0 | test n=0
+NDX | 5m entry, 1H structure | raw setups 21 | 2R trades 17
+  1.5R: train n=10 win=0.0% R=-1.000 pf=0.00 | test n=7 win=28.6% R=-0.286 pf=0.60
+  2R: train n=10 win=0.0% R=-1.000 pf=0.00 | test n=7 win=28.6% R=-0.143 pf=0.80
+  3R: train n=10 win=0.0% R=-1.000 pf=0.00 | test n=7 win=0.0% R=-1.000 pf=0.00
+  9 EMA: train n=11 win=9.1% R=-0.276 pf=0.14 | test n=8 win=37.5% R=-0.334 pf=0.11
+  2R VWAP trend: train n=7 win=0.0% R=-1.000 pf=0.00 | test n=5 win=20.0% R=-0.400 pf=0.50
+  2R 20 EMA trend: train n=8 win=0.0% R=-1.000 pf=0.00 | test n=6 win=33.3% R=+0.000 pf=1.00
+  2R 50 EMA trend: train n=5 win=0.0% R=-1.000 pf=0.00 | test n=4 win=25.0% R=-0.250 pf=0.67
+  2R 200 EMA trend: train n=7 win=0.0% R=-1.000 pf=0.00 | test n=4 win=50.0% R=+0.500 pf=2.00
+  2R asia: train n=0 | test n=0
+  2R ny: train n=10 win=0.0% R=-1.000 pf=0.00 | test n=6 win=33.3% R=+0.000 pf=1.00
+  2R other: train n=1 win=0.0% R=-1.000 pf=0.00 | test n=0
+NDX | 5m entry, 4H structure | raw setups 18 | 2R trades 15
+  1.5R: train n=9 win=11.1% R=-0.722 pf=0.19 | test n=6 win=50.0% R=+0.250 pf=1.50
+  2R: train n=9 win=11.1% R=-0.667 pf=0.25 | test n=6 win=33.3% R=+0.000 pf=1.00
+  3R: train n=8 win=0.0% R=-1.000 pf=0.00 | test n=6 win=16.7% R=-0.333 pf=0.60
+  9 EMA: train n=10 win=10.0% R=-0.222 pf=0.25 | test n=6 win=16.7% R=-0.474 pf=0.05
+  2R VWAP trend: train n=6 win=0.0% R=-1.000 pf=0.00 | test n=4 win=25.0% R=-0.250 pf=0.67
+  2R 20 EMA trend: train n=8 win=12.5% R=-0.625 pf=0.29 | test n=5 win=40.0% R=+0.200 pf=1.33
+  2R 50 EMA trend: train n=5 win=20.0% R=-0.400 pf=0.50 | test n=4 win=25.0% R=-0.250 pf=0.67
+  2R 200 EMA trend: train n=7 win=14.3% R=-0.571 pf=0.33 | test n=4 win=50.0% R=+0.500 pf=2.00
+  2R asia: train n=0 | test n=0
+  2R ny: train n=8 win=0.0% R=-1.000 pf=0.00 | test n=6 win=50.0% R=+0.500 pf=2.00
+  2R other: train n=1 win=0.0% R=-1.000 pf=0.00 | test n=0
+NDX | 15m entry, 1H structure | raw setups 5 | 2R trades 3
+  1.5R: train n=2 win=100.0% R=+1.500 pf=nan | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=1 win=0.0% R=-1.000 pf=0.00
+  3R: train n=1 win=100.0% R=+0.820 pf=nan | test n=1 win=0.0% R=-1.000 pf=0.00
+  9 EMA: train n=3 win=66.7% R=+0.141 pf=3.55 | test n=2 win=50.0% R=-0.445 pf=0.11
+  2R VWAP trend: train n=1 win=100.0% R=+2.000 pf=nan | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R 20 EMA trend: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R 50 EMA trend: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R 200 EMA trend: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R asia: train n=0 | test n=0
+  2R ny: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R other: train n=0 | test n=0
+NDX | 15m entry, 4H structure | raw setups 4 | 2R trades 3
+  1.5R: train n=2 win=100.0% R=+1.500 pf=nan | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=1 win=0.0% R=-1.000 pf=0.00
+  3R: train n=1 win=100.0% R=+0.820 pf=nan | test n=1 win=0.0% R=-1.000 pf=0.00
+  9 EMA: train n=2 win=50.0% R=+0.189 pf=3.28 | test n=2 win=50.0% R=-0.445 pf=0.11
+  2R VWAP trend: train n=1 win=100.0% R=+2.000 pf=nan | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R 20 EMA trend: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R 50 EMA trend: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R 200 EMA trend: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R asia: train n=0 | test n=0
+  2R ny: train n=2 win=50.0% R=+0.500 pf=2.00 | test n=1 win=0.0% R=-1.000 pf=0.00
+  2R other: train n=0 | test n=0
+NDX | 1H entry, 4H structure | raw setups 20 | 2R trades 13
+  1.5R: train n=8 win=62.5% R=+0.562 pf=2.50 | test n=6 win=50.0% R=+0.250 pf=1.50
+  2R: train n=8 win=62.5% R=+0.875 pf=3.33 | test n=5 win=20.0% R=-0.400 pf=0.50
+  3R: train n=6 win=50.0% R=+0.881 pf=2.76 | test n=4 win=50.0% R=+0.344 pf=1.69
+  9 EMA: train n=12 win=50.0% R=+0.088 pf=1.57 | test n=8 win=25.0% R=+1.371 pf=7.68
+  2R VWAP trend: train n=4 win=50.0% R=+0.500 pf=2.00 | test n=3 win=66.7% R=+1.120 pf=6.26
+  2R 20 EMA trend: train n=7 win=57.1% R=+0.714 pf=2.67 | test n=4 win=25.0% R=-0.250 pf=0.67
+  2R 50 EMA trend: train n=7 win=57.1% R=+0.714 pf=2.67 | test n=5 win=40.0% R=+0.200 pf=1.33
+  2R 200 EMA trend: train n=8 win=62.5% R=+0.875 pf=3.33 | test n=5 win=20.0% R=-0.400 pf=0.50
+  2R asia: train n=0 | test n=0
+  2R ny: train n=7 win=57.1% R=+0.714 pf=2.67 | test n=4 win=50.0% R=+0.500 pf=2.00
+  2R other: train n=1 win=0.0% R=-1.000 pf=0.00 | test n=1 win=0.0% R=-1.000 pf=0.00
+NDX | 1H entry, Daily structure | raw setups 27 | 2R trades 17
+  1.5R: train n=11 win=45.5% R=+0.136 pf=1.25 | test n=8 win=62.5% R=+0.608 pf=2.84
+  2R: train n=10 win=30.0% R=-0.100 pf=0.86 | test n=7 win=57.1% R=+0.766 pf=3.03
+  3R: train n=10 win=30.0% R=+0.129 pf=1.18 | test n=6 win=33.3% R=+0.393 pf=1.65
+  9 EMA: train n=16 win=37.5% R=-0.087 pf=0.57 | test n=11 win=36.4% R=+1.018 pf=4.66
+  2R VWAP trend: train n=7 win=28.6% R=-0.143 pf=0.80 | test n=5 win=60.0% R=+0.872 pf=3.66
+  2R 20 EMA trend: train n=8 win=25.0% R=-0.250 pf=0.67 | test n=6 win=50.0% R=+0.560 pf=2.27
+  2R 50 EMA trend: train n=8 win=37.5% R=+0.125 pf=1.20 | test n=5 win=60.0% R=+0.872 pf=3.66
+  2R 200 EMA trend: train n=8 win=37.5% R=+0.125 pf=1.20 | test n=6 win=50.0% R=+0.560 pf=2.27
+  2R asia: train n=0 | test n=0
+  2R ny: train n=10 win=40.0% R=+0.200 pf=1.33 | test n=6 win=50.0% R=+0.560 pf=2.27
+  2R other: train n=1 win=0.0% R=-1.000 pf=0.00 | test n=0
+
+Combined, all five markets
+Each market is split on its own clock, then train trades are pooled and test trades are pooled.
+5m entry, 1H structure
+  1.5R: train n=128 win=33.6% R=-0.169 pf=0.74 | test n=86 win=44.2% R=+0.099 pf=1.18
+  2R: train n=123 win=27.6% R=-0.214 pf=0.70 | test n=84 win=36.9% R=+0.093 pf=1.15
+  3R: train n=119 win=25.2% R=-0.050 pf=0.93 | test n=80 win=22.5% R=-0.162 pf=0.79
+  9 EMA: train n=174 win=28.7% R=-0.095 pf=0.60 | test n=117 win=32.5% R=-0.071 pf=0.71
+  2R VWAP trend: train n=85 win=29.4% R=-0.188 pf=0.73 | test n=56 win=35.7% R=+0.050 pf=1.08
+  2R 20 EMA trend: train n=116 win=31.0% R=-0.114 pf=0.83 | test n=77 win=35.1% R=+0.036 pf=1.06
+  2R 50 EMA trend: train n=90 win=30.0% R=-0.136 pf=0.80 | test n=61 win=37.7% R=+0.077 pf=1.12
+  2R 200 EMA trend: train n=83 win=31.3% R=-0.141 pf=0.80 | test n=55 win=32.7% R=-0.047 pf=0.93
+  2R asia: train n=34 win=32.4% R=-0.080 pf=0.88 | test n=23 win=56.5% R=+0.696 pf=2.60
+  2R ny: train n=57 win=21.1% R=-0.417 pf=0.46 | test n=39 win=30.8% R=-0.127 pf=0.82
+5m entry, 4H structure
+  1.5R: train n=131 win=35.1% R=-0.142 pf=0.78 | test n=89 win=43.8% R=+0.098 pf=1.18
+  2R: train n=127 win=26.8% R=-0.240 pf=0.67 | test n=86 win=33.7% R=+0.018 pf=1.03
+  3R: train n=122 win=23.8% R=-0.126 pf=0.83 | test n=81 win=27.2% R=+0.082 pf=1.12
+  9 EMA: train n=180 win=30.0% R=-0.014 pf=0.94 | test n=121 win=33.9% R=-0.014 pf=0.94
+  2R VWAP trend: train n=82 win=25.6% R=-0.302 pf=0.59 | test n=53 win=34.0% R=+0.007 pf=1.01
+  2R 20 EMA trend: train n=119 win=28.6% R=-0.189 pf=0.74 | test n=79 win=32.9% R=-0.006 pf=0.99
+  2R 50 EMA trend: train n=93 win=33.3% R=-0.059 pf=0.91 | test n=63 win=34.9% R=+0.037 pf=1.06
+  2R 200 EMA trend: train n=71 win=29.6% R=-0.196 pf=0.72 | test n=47 win=36.2% R=+0.002 pf=1.00
+  2R asia: train n=36 win=25.0% R=-0.298 pf=0.60 | test n=24 win=50.0% R=+0.500 pf=2.00
+  2R ny: train n=54 win=29.6% R=-0.180 pf=0.74 | test n=39 win=30.8% R=-0.087 pf=0.87
+15m entry, 1H structure
+  1.5R: train n=36 win=41.7% R=+0.042 pf=1.07 | test n=24 win=37.5% R=-0.057 pf=0.91
+  2R: train n=35 win=34.3% R=+0.029 pf=1.04 | test n=24 win=33.3% R=-0.016 pf=0.98
+  3R: train n=33 win=30.3% R=+0.062 pf=1.09 | test n=22 win=18.2% R=-0.335 pf=0.58
+  9 EMA: train n=48 win=35.4% R=-0.006 pf=0.97 | test n=33 win=36.4% R=-0.074 pf=0.68
+  2R VWAP trend: train n=27 win=29.6% R=-0.111 pf=0.84 | test n=18 win=33.3% R=-0.021 pf=0.97
+  2R 20 EMA trend: train n=32 win=34.4% R=+0.031 pf=1.05 | test n=20 win=25.0% R=-0.269 pf=0.63
+  2R 50 EMA trend: train n=28 win=32.1% R=-0.036 pf=0.95 | test n=17 win=23.5% R=-0.316 pf=0.57
+  2R 200 EMA trend: train n=28 win=32.1% R=-0.036 pf=0.95 | test n=18 win=33.3% R=-0.021 pf=0.97
+  2R asia: train n=9 win=33.3% R=+0.000 pf=1.00 | test n=6 win=50.0% R=+0.500 pf=2.00
+  2R ny: train n=16 win=37.5% R=+0.125 pf=1.20 | test n=11 win=18.2% R=-0.489 pf=0.37
+15m entry, 4H structure
+  1.5R: train n=47 win=48.9% R=+0.223 pf=1.44 | test n=30 win=43.3% R=+0.073 pf=1.13
+  2R: train n=43 win=41.9% R=+0.256 pf=1.44 | test n=30 win=40.0% R=+0.173 pf=1.29
+  3R: train n=40 win=35.0% R=+0.346 pf=1.53 | test n=29 win=31.0% R=+0.241 pf=1.35
+  9 EMA: train n=59 win=37.3% R=+0.392 pf=3.31 | test n=41 win=39.0% R=-0.050 pf=0.77
+  2R VWAP trend: train n=32 win=40.6% R=+0.219 pf=1.37 | test n=22 win=36.4% R=-0.003 pf=1.00
+  2R 20 EMA trend: train n=42 win=42.9% R=+0.286 pf=1.50 | test n=26 win=38.5% R=+0.075 pf=1.12
+  2R 50 EMA trend: train n=29 win=41.4% R=+0.241 pf=1.41 | test n=20 win=35.0% R=-0.053 pf=0.92
+  2R 200 EMA trend: train n=26 win=30.8% R=-0.077 pf=0.89 | test n=16 win=50.0% R=+0.372 pf=1.74
+  2R asia: train n=15 win=33.3% R=+0.000 pf=1.00 | test n=10 win=40.0% R=+0.200 pf=1.33
+  2R ny: train n=19 win=42.1% R=+0.263 pf=1.45 | test n=11 win=36.4% R=+0.018 pf=1.03
+1H entry, 4H structure
+  1.5R: train n=130 win=49.2% R=+0.223 pf=1.44 | test n=87 win=40.2% R=-0.001 pf=1.00
+  2R: train n=118 win=42.4% R=+0.264 pf=1.47 | test n=78 win=34.6% R=+0.005 pf=1.01
+  3R: train n=105 win=33.3% R=+0.254 pf=1.39 | test n=71 win=28.2% R=-0.024 pf=0.97
+  9 EMA: train n=192 win=31.2% R=-0.033 pf=0.83 | test n=129 win=38.0% R=+0.113 pf=1.59
+  2R VWAP trend: train n=105 win=38.1% R=+0.135 pf=1.22 | test n=71 win=40.8% R=+0.174 pf=1.31
+  2R 20 EMA trend: train n=109 win=45.0% R=+0.341 pf=1.63 | test n=72 win=34.7% R=+0.005 pf=1.01
+  2R 50 EMA trend: train n=101 win=46.5% R=+0.379 pf=1.72 | test n=67 win=32.8% R=-0.054 pf=0.92
+  2R 200 EMA trend: train n=105 win=43.8% R=+0.307 pf=1.56 | test n=69 win=31.9% R=-0.081 pf=0.88
+  2R asia: train n=35 win=31.4% R=-0.057 pf=0.92 | test n=23 win=34.8% R=+0.043 pf=1.07
+  2R ny: train n=41 win=53.7% R=+0.590 pf=2.35 | test n=27 win=40.7% R=+0.116 pf=1.20
+1H entry, Daily structure
+  1.5R: train n=139 win=48.9% R=+0.196 pf=1.39 | test n=94 win=45.7% R=+0.114 pf=1.22
+  2R: train n=122 win=46.7% R=+0.345 pf=1.66 | test n=83 win=42.2% R=+0.196 pf=1.35
+  3R: train n=108 win=38.9% R=+0.341 pf=1.58 | test n=72 win=34.7% R=+0.168 pf=1.27
+  9 EMA: train n=233 win=34.8% R=-0.004 pf=0.98 | test n=156 win=35.9% R=+0.090 pf=1.46
+  2R VWAP trend: train n=114 win=43.9% R=+0.257 pf=1.47 | test n=76 win=43.4% R=+0.227 pf=1.42
+  2R 20 EMA trend: train n=112 win=49.1% R=+0.411 pf=1.83 | test n=75 win=40.0% R=+0.124 pf=1.21
+  2R 50 EMA trend: train n=101 win=50.5% R=+0.437 pf=1.91 | test n=68 win=38.2% R=+0.063 pf=1.11
+  2R 200 EMA trend: train n=94 win=46.8% R=+0.330 pf=1.64 | test n=62 win=40.3% R=+0.124 pf=1.21
+  2R asia: train n=29 win=41.4% R=+0.260 pf=1.46 | test n=19 win=31.6% R=-0.053 pf=0.92
+  2R ny: train n=58 win=46.6% R=+0.269 pf=1.50 | test n=37 win=45.9% R=+0.238 pf=1.45
+
+Reading
+  The video rule is a 1.5R target. On the longest sample, 1H entry with Daily structure,
+  that book is train n=139 win=48.9% R=+0.196 and test n=94 win=45.7% R=+0.114.
+  The same pair at 2R is train n=122 win=46.7% R=+0.345 and test n=83 win=42.2% R=+0.196.
+  At 3R it is train n=108 win=38.9% R=+0.341 and test n=72 win=34.7% R=+0.168.
+  None of those books reaches a 60% win rate.
+  1H entry with 4H structure is weaker out of sample: 2R train R=+0.264 over 118, test R=+0.005 over 78.
+  5m books lose on train. Their test gains are small or mixed, and the 5m sample is only about 8 weeks.
+  15m with 4H structure is positive on both sides at 2R, train R=+0.256 over 43 and test R=+0.173 over 30,
+  but that test sample is only 30 trades from about 8 weeks.
+  Asia on 1H Daily 2R is train R=+0.260 over 29 and test R=-0.053 over 19.
+  New York on that same book is train R=+0.269 over 58 and test R=+0.238 over 37.
+  VWAP trend on 1H Daily 2R is train R=+0.257 over 114 and test R=+0.227 over 76.
+  That is a small test improvement over plain 2R, and win rate stays near 43%.
+  The 20, 50, and 200 EMA filters did not improve both train and test R on that book.
+  Jay S&D 1H GO, 2:1 floor, 9 EMA exit, all five markets: train R=+0.047 over 391, test R=+0.431 over 260.
+  Jay S&D VWAP trend on that same GO book: train R=+0.418 over 165, test R=+0.683 over 110.
+  This tap and BOS book does not beat Jay S&D out of sample. jay_sd.pine was not changed.
+  A later chart mode would need Jay's go-ahead. These results do not support adding one now.

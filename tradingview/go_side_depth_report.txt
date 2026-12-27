@@ -1,0 +1,590 @@
+Jay S&D extra study: side, session, buffer, partial, and deeper entries
+GO port on Yahoo candles. Markets: ES, SPX, NQ, NDX, GC.
+Floor is 2:1. A second line uses 3:1. Win = total trade R above 0.
+Train is the first 60 percent by time. Test is the last 40 percent.
+Stricter shorts means a short needs score 16 or more and trend score 4. Longs stay on the normal GO rule.
+Daily bars are not cut by New York hours, because a daily candle is not an intraday session.
+
+1) Side books with a 2:1 opposing-zone or 2R floor, 9 EMA exit when room is at least 2R
+  index ES SPX NQ NDX | 1H / 4H / D | long and short | plain
+    all   n=819 win=24.3% R=+0.342 pf=1.64  from 1881 GO signals
+    train n=491 win=23.6% R=+0.348 pf=1.63
+    test  n=328 win=25.3% R=+0.334 pf=1.67
+  index ES SPX NQ NDX | 1H / 4H / D | long and short | NY session
+    all   n=404 win=27.2% R=+0.292 pf=1.53  from 1881 GO signals
+    train n=242 win=25.6% R=+0.170 pf=1.29
+    test  n=162 win=29.6% R=+0.476 pf=1.94
+  index ES SPX NQ NDX | 1H / 4H / D | long and short | stop buffer 0.25
+    all   n=742 win=27.8% R=+0.344 pf=1.72  from 1881 GO signals
+    train n=445 win=27.2% R=+0.367 pf=1.76
+    test  n=297 win=28.6% R=+0.310 pf=1.66
+  index ES SPX NQ NDX | 1H / 4H / D | long and short | NY and buffer and half off
+    all   n=380 win=50.5% R=+0.067 pf=1.13  from 1881 GO signals
+    train n=228 win=47.8% R=+0.015 pf=1.03
+    test  n=152 win=54.6% R=+0.144 pf=1.32
+  index ES SPX NQ NDX | 1H / 4H / D | long only | plain
+    all   n=531 win=24.9% R=+0.389 pf=1.71  from 1881 GO signals
+    train n=319 win=26.0% R=+0.471 pf=1.86
+    test  n=212 win=23.1% R=+0.266 pf=1.49
+  index ES SPX NQ NDX | 1H / 4H / D | long only | NY session
+    all   n=248 win=27.4% R=+0.241 pf=1.41  from 1881 GO signals
+    train n=149 win=30.2% R=+0.340 pf=1.61
+    test  n=99 win=23.2% R=+0.090 pf=1.14
+  index ES SPX NQ NDX | 1H / 4H / D | long only | stop buffer 0.25
+    all   n=491 win=28.1% R=+0.395 pf=1.80  from 1881 GO signals
+    train n=295 win=28.5% R=+0.483 pf=2.01
+    test  n=196 win=27.6% R=+0.264 pf=1.51
+  index ES SPX NQ NDX | 1H / 4H / D | short only | plain
+    all   n=288 win=23.3% R=+0.256 pf=1.50  from 1881 GO signals
+    train n=173 win=20.2% R=+0.132 pf=1.24
+    test  n=115 win=27.8% R=+0.444 pf=2.02
+  index ES SPX NQ NDX | 1H / 4H / D | short only | NY session
+    all   n=156 win=26.9% R=+0.375 pf=1.75  from 1881 GO signals
+    train n=94 win=24.5% R=+0.139 pf=1.25
+    test  n=62 win=30.6% R=+0.732 pf=2.82
+  index ES SPX NQ NDX | 1H / 4H / D | short only | stop buffer 0.25
+    all   n=251 win=27.1% R=+0.244 pf=1.55  from 1881 GO signals
+    train n=151 win=23.8% R=+0.105 pf=1.21
+    test  n=100 win=32.0% R=+0.453 pf=2.19
+  index ES SPX NQ NDX | 1H / 4H / D | short only | NY and buffer and half off
+    all   n=139 win=57.6% R=+0.216 pf=1.51  from 1881 GO signals
+    train n=83 win=50.6% R=+0.104 pf=1.21
+    test  n=56 win=67.9% R=+0.383 pf=2.19
+  index ES SPX NQ NDX | 1H / 4H / D | long plus stricter shorts | plain
+    all   n=651 win=25.3% R=+0.424 pf=1.80  from 1881 GO signals
+    train n=391 win=24.6% R=+0.398 pf=1.72
+    test  n=260 win=26.5% R=+0.463 pf=1.96
+  index ES SPX NQ NDX | 1H / 4H / D | long plus stricter shorts | NY session
+    all   n=314 win=27.7% R=+0.375 pf=1.68  from 1881 GO signals
+    train n=188 win=26.1% R=+0.192 pf=1.33
+    test  n=126 win=30.2% R=+0.648 pf=2.28
+  index ES SPX NQ NDX | 1H / 4H / D | long plus stricter shorts | stop buffer 0.25
+    all   n=607 win=28.2% R=+0.407 pf=1.85  from 1881 GO signals
+    train n=364 win=27.2% R=+0.408 pf=1.83
+    test  n=243 win=29.6% R=+0.405 pf=1.90
+  index ES SPX NQ NDX | D / W / M | long and short | plain
+    all   n=338 win=26.9% R=+0.052 pf=1.10  from 613 GO signals
+    train n=203 win=26.6% R=+0.102 pf=1.20
+    test  n=135 win=27.4% R=-0.022 pf=0.96
+  index ES SPX NQ NDX | D / W / M | long and short | stop buffer 0.25
+    all   n=321 win=31.5% R=+0.069 pf=1.14  from 613 GO signals
+    train n=193 win=29.5% R=+0.039 pf=1.08
+    test  n=128 win=34.4% R=+0.114 pf=1.26
+  index ES SPX NQ NDX | D / W / M | long and short | half off at +1R
+    all   n=338 win=48.2% R=+0.024 pf=1.05  from 613 GO signals
+    train n=203 win=49.8% R=+0.036 pf=1.07
+    test  n=135 win=45.9% R=+0.007 pf=1.01
+  index ES SPX NQ NDX | D / W / M | long and short | NY and buffer and half off
+    all   n=321 win=52.0% R=+0.075 pf=1.16  from 613 GO signals
+    train n=193 win=49.2% R=+0.025 pf=1.05
+    test  n=128 win=56.2% R=+0.152 pf=1.35
+  index ES SPX NQ NDX | D / W / M | long only | plain
+    all   n=307 win=28.7% R=+0.122 pf=1.25  from 613 GO signals
+    train n=184 win=28.3% R=+0.170 pf=1.36
+    test  n=123 win=29.3% R=+0.050 pf=1.10
+  index ES SPX NQ NDX | D / W / M | long only | NY session
+    all   n=307 win=28.7% R=+0.122 pf=1.25  from 613 GO signals
+    train n=184 win=28.3% R=+0.170 pf=1.36
+    test  n=123 win=29.3% R=+0.050 pf=1.10
+  index ES SPX NQ NDX | D / W / M | long only | stop buffer 0.25
+    all   n=295 win=33.2% R=+0.124 pf=1.27  from 613 GO signals
+    train n=177 win=31.1% R=+0.082 pf=1.17
+    test  n=118 win=36.4% R=+0.187 pf=1.46
+  index ES SPX NQ NDX | D / W / M | long only | half off at +1R
+    all   n=307 win=50.8% R=+0.079 pf=1.16  from 613 GO signals
+    train n=184 win=52.2% R=+0.086 pf=1.18
+    test  n=123 win=48.8% R=+0.068 pf=1.13
+  index ES SPX NQ NDX | D / W / M | long only | NY and buffer and half off
+    all   n=295 win=54.6% R=+0.128 pf=1.28  from 613 GO signals
+    train n=177 win=51.4% R=+0.066 pf=1.14
+    test  n=118 win=59.3% R=+0.220 pf=1.54
+  index ES SPX NQ NDX | D / W / M | short only | plain
+    all   n=31 win=9.7% R=-0.639 pf=0.17  from 613 GO signals
+    train n=19 win=10.5% R=-0.563 pf=0.24
+    test  n=12 win=8.3% R=-0.759 pf=0.09
+  index ES SPX NQ NDX | D / W / M | long plus stricter shorts | plain
+    all   n=320 win=28.1% R=+0.096 pf=1.19  from 613 GO signals
+    train n=193 win=28.0% R=+0.150 pf=1.31
+    test  n=127 win=28.3% R=+0.015 pf=1.03
+  index ES SPX NQ NDX | D / W / M | long plus stricter shorts | NY session
+    all   n=320 win=28.1% R=+0.096 pf=1.19  from 613 GO signals
+    train n=193 win=28.0% R=+0.150 pf=1.31
+    test  n=127 win=28.3% R=+0.015 pf=1.03
+  index ES SPX NQ NDX | D / W / M | long plus stricter shorts | stop buffer 0.25
+    all   n=307 win=32.6% R=+0.098 pf=1.21  from 613 GO signals
+    train n=184 win=31.0% R=+0.062 pf=1.13
+    test  n=123 win=35.0% R=+0.150 pf=1.36
+  index ES SPX NQ NDX | D / W / M | long plus stricter shorts | half off at +1R
+    all   n=320 win=49.7% R=+0.057 pf=1.11  from 613 GO signals
+    train n=193 win=51.8% R=+0.077 pf=1.16
+    test  n=127 win=46.5% R=+0.027 pf=1.05
+  index ES SPX NQ NDX | D / W / M | long plus stricter shorts | NY and buffer and half off
+    all   n=307 win=53.4% R=+0.103 pf=1.22  from 613 GO signals
+    train n=184 win=50.5% R=+0.048 pf=1.10
+    test  n=123 win=57.7% R=+0.186 pf=1.44
+  gold GC | 1H / 4H / D | long and short | plain
+    all   n=242 win=21.5% R=+0.099 pf=1.20  from 694 GO signals
+    train n=145 win=25.5% R=+0.138 pf=1.30
+    test  n=97 win=15.5% R=+0.041 pf=1.07
+  gold GC | 1H / 4H / D | long and short | stop buffer 0.25
+    all   n=213 win=26.8% R=+0.260 pf=1.59  from 694 GO signals
+    train n=128 win=28.9% R=+0.176 pf=1.41
+    test  n=85 win=23.5% R=+0.386 pf=1.84
+  gold GC | 1H / 4H / D | long only | plain
+    all   n=171 win=24.0% R=+0.154 pf=1.32  from 694 GO signals
+    train n=103 win=26.2% R=+0.289 pf=1.71
+    test  n=68 win=20.6% R=-0.052 pf=0.91
+  gold GC | 1H / 4H / D | long only | stop buffer 0.25
+    all   n=154 win=29.2% R=+0.246 pf=1.57  from 694 GO signals
+    train n=92 win=31.5% R=+0.341 pf=1.92
+    test  n=62 win=25.8% R=+0.106 pf=1.20
+  gold GC | 1H / 4H / D | short only | plain
+    all   n=71 win=15.5% R=-0.033 pf=0.94  from 694 GO signals
+    train n=43 win=18.6% R=-0.083 pf=0.84
+    test  n=28 win=10.7% R=+0.046 pf=1.07
+  gold GC | 1H / 4H / D | long plus stricter shorts | plain
+    all   n=194 win=23.2% R=+0.134 pf=1.28  from 694 GO signals
+    train n=116 win=25.0% R=+0.202 pf=1.46
+    test  n=78 win=20.5% R=+0.034 pf=1.06
+  gold GC | 1H / 4H / D | long plus stricter shorts | stop buffer 0.25
+    all   n=177 win=27.7% R=+0.212 pf=1.49  from 694 GO signals
+    train n=106 win=29.2% R=+0.223 pf=1.54
+    test  n=71 win=25.4% R=+0.196 pf=1.42
+  gold GC | D / W / M | long and short | plain
+    all   n=50 win=40.0% R=+0.638 pf=2.52  from 125 GO signals
+    train n=30 win=36.7% R=+0.591 pf=2.18
+    test  n=20 win=45.0% R=+0.707 pf=3.36
+  gold GC | D / W / M | long only | plain
+    all   n=44 win=40.9% R=+0.735 pf=2.80  from 125 GO signals
+    train n=26 win=42.3% R=+0.793 pf=2.72
+    test  n=18 win=38.9% R=+0.650 pf=2.95
+  gold GC | D / W / M | short only | plain
+    all   n=6 win=33.3% R=-0.072 pf=0.86  from 125 GO signals
+    train n=4 win=50.0% R=+0.142 pf=1.28
+    test  n=2 win=0.0% R=-0.500 pf=0.00
+  gold GC | D / W / M | long plus stricter shorts | plain
+    all   n=45 win=40.0% R=+0.696 pf=2.65  from 125 GO signals
+    train n=27 win=40.7% R=+0.727 pf=2.51
+    test  n=18 win=38.9% R=+0.650 pf=2.95
+  all five | 1H / 4H / D | long and short | plain
+    all   n=1061 win=23.7% R=+0.287 pf=1.55  from 2575 GO signals
+    train n=637 win=23.7% R=+0.289 pf=1.54
+    test  n=424 win=23.6% R=+0.283 pf=1.56
+  all five | 1H / 4H / D | long and short | NY session
+    all   n=453 win=26.9% R=+0.289 pf=1.52  from 2575 GO signals
+    train n=272 win=26.1% R=+0.174 pf=1.30
+    test  n=181 win=28.2% R=+0.460 pf=1.90
+  all five | 1H / 4H / D | long and short | stop buffer 0.25
+    all   n=955 win=27.5% R=+0.325 pf=1.69  from 2575 GO signals
+    train n=573 win=27.2% R=+0.313 pf=1.65
+    test  n=382 win=28.0% R=+0.343 pf=1.75
+  all five | 1H / 4H / D | long and short | half off at +1R
+    all   n=1061 win=47.5% R=+0.027 pf=1.05  from 2575 GO signals
+    train n=637 win=46.2% R=+0.006 pf=1.01
+    test  n=424 win=49.5% R=+0.058 pf=1.11
+  all five | 1H / 4H / D | long only | plain
+    all   n=702 win=24.6% R=+0.332 pf=1.63  from 2575 GO signals
+    train n=421 win=26.8% R=+0.481 pf=1.96
+    test  n=281 win=21.4% R=+0.108 pf=1.19
+  all five | 1H / 4H / D | long only | NY session
+    all   n=276 win=27.2% R=+0.223 pf=1.38  from 2575 GO signals
+    train n=166 win=28.9% R=+0.289 pf=1.51
+    test  n=110 win=24.5% R=+0.122 pf=1.20
+  all five | 1H / 4H / D | long only | stop buffer 0.25
+    all   n=645 win=28.4% R=+0.360 pf=1.75  from 2575 GO signals
+    train n=387 win=29.7% R=+0.494 pf=2.11
+    test  n=258 win=26.4% R=+0.158 pf=1.30
+  all five | 1H / 4H / D | short only | plain
+    all   n=359 win=21.7% R=+0.199 pf=1.38  from 2575 GO signals
+    train n=215 win=20.9% R=+0.099 pf=1.18
+    test  n=144 win=22.9% R=+0.349 pf=1.72
+  all five | 1H / 4H / D | short only | NY session
+    all   n=177 win=26.6% R=+0.392 pf=1.78  from 2575 GO signals
+    train n=106 win=25.5% R=+0.144 pf=1.27
+    test  n=71 win=28.2% R=+0.761 pf=2.64
+  all five | 1H / 4H / D | short only | stop buffer 0.25
+    all   n=310 win=25.8% R=+0.254 pf=1.57  from 2575 GO signals
+    train n=186 win=24.7% R=+0.093 pf=1.19
+    test  n=124 win=27.4% R=+0.495 pf=2.23
+  all five | 1H / 4H / D | short only | half off at +1R
+    all   n=359 win=48.2% R=+0.042 pf=1.08  from 2575 GO signals
+    train n=215 win=46.0% R=+0.007 pf=1.01
+    test  n=144 win=51.4% R=+0.095 pf=1.20
+  all five | 1H / 4H / D | short only | NY and buffer and half off
+    all   n=154 win=57.1% R=+0.210 pf=1.49  from 2575 GO signals
+    train n=92 win=53.3% R=+0.147 pf=1.31
+    test  n=62 win=62.9% R=+0.303 pf=1.82
+  all five | 1H / 4H / D | long plus stricter shorts | plain
+    all   n=845 win=24.9% R=+0.358 pf=1.69  from 2575 GO signals
+    train n=507 win=24.7% R=+0.355 pf=1.67
+    test  n=338 win=25.1% R=+0.361 pf=1.72
+  all five | 1H / 4H / D | long plus stricter shorts | NY session
+    all   n=344 win=27.6% R=+0.349 pf=1.64  from 2575 GO signals
+    train n=206 win=25.7% R=+0.170 pf=1.29
+    test  n=138 win=30.4% R=+0.617 pf=2.23
+  all five | 1H / 4H / D | long plus stricter shorts | stop buffer 0.25
+    all   n=784 win=28.1% R=+0.363 pf=1.78  from 2575 GO signals
+    train n=470 win=27.7% R=+0.366 pf=1.77
+    test  n=314 win=28.7% R=+0.358 pf=1.79
+  all five | 1H / 4H / D | long plus stricter shorts | half off at +1R
+    all   n=845 win=48.3% R=+0.055 pf=1.11  from 2575 GO signals
+    train n=507 win=47.3% R=+0.035 pf=1.07
+    test  n=338 win=49.7% R=+0.086 pf=1.17
+  all five | D / W / M | long and short | plain
+    all   n=388 win=28.6% R=+0.128 pf=1.25  from 738 GO signals
+    train n=234 win=26.9% R=+0.129 pf=1.26
+    test  n=154 win=31.2% R=+0.126 pf=1.25
+  all five | D / W / M | long and short | NY session
+    all   n=388 win=28.6% R=+0.128 pf=1.25  from 738 GO signals
+    train n=234 win=26.9% R=+0.129 pf=1.26
+    test  n=154 win=31.2% R=+0.126 pf=1.25
+  all five | D / W / M | long and short | stop buffer 0.25
+    all   n=364 win=32.4% R=+0.119 pf=1.25  from 738 GO signals
+    train n=219 win=30.1% R=+0.074 pf=1.15
+    test  n=145 win=35.9% R=+0.187 pf=1.42
+  all five | D / W / M | long and short | half off at +1R
+    all   n=388 win=49.5% R=+0.063 pf=1.12  from 738 GO signals
+    train n=234 win=49.6% R=+0.040 pf=1.08
+    test  n=154 win=49.4% R=+0.097 pf=1.19
+  all five | D / W / M | long and short | NY and buffer and half off
+    all   n=364 win=52.2% R=+0.091 pf=1.19  from 738 GO signals
+    train n=219 win=49.8% R=+0.039 pf=1.08
+    test  n=145 win=55.9% R=+0.171 pf=1.39
+  all five | D / W / M | long only | plain
+    all   n=351 win=30.2% R=+0.199 pf=1.41  from 738 GO signals
+    train n=211 win=28.9% R=+0.227 pf=1.48
+    test  n=140 win=32.1% R=+0.157 pf=1.32
+  all five | D / W / M | long only | NY session
+    all   n=351 win=30.2% R=+0.199 pf=1.41  from 738 GO signals
+    train n=211 win=28.9% R=+0.227 pf=1.48
+    test  n=140 win=32.1% R=+0.157 pf=1.32
+  all five | D / W / M | long only | stop buffer 0.25
+    all   n=336 win=33.9% R=+0.172 pf=1.38  from 738 GO signals
+    train n=202 win=31.7% R=+0.121 pf=1.25
+    test  n=134 win=37.3% R=+0.248 pf=1.59
+  all five | D / W / M | long only | half off at +1R
+    all   n=351 win=51.9% R=+0.110 pf=1.23  from 738 GO signals
+    train n=211 win=52.6% R=+0.104 pf=1.22
+    test  n=140 win=50.7% R=+0.120 pf=1.24
+  all five | D / W / M | long only | NY and buffer and half off
+    all   n=336 win=54.5% R=+0.138 pf=1.30  from 738 GO signals
+    train n=202 win=52.0% R=+0.079 pf=1.17
+    test  n=134 win=58.2% R=+0.226 pf=1.54
+  all five | D / W / M | short only | plain
+    all   n=37 win=13.5% R=-0.547 pf=0.25  from 738 GO signals
+    train n=22 win=13.6% R=-0.525 pf=0.23
+    test  n=15 win=13.3% R=-0.579 pf=0.28
+  all five | D / W / M | long plus stricter shorts | plain
+    all   n=365 win=29.6% R=+0.170 pf=1.34  from 738 GO signals
+    train n=219 win=28.8% R=+0.208 pf=1.43
+    test  n=146 win=30.8% R=+0.114 pf=1.22
+  all five | D / W / M | long plus stricter shorts | NY session
+    all   n=365 win=29.6% R=+0.170 pf=1.34  from 738 GO signals
+    train n=219 win=28.8% R=+0.208 pf=1.43
+    test  n=146 win=30.8% R=+0.114 pf=1.22
+  all five | D / W / M | long plus stricter shorts | stop buffer 0.25
+    all   n=349 win=33.2% R=+0.144 pf=1.31  from 738 GO signals
+    train n=209 win=31.1% R=+0.102 pf=1.21
+    test  n=140 win=36.4% R=+0.206 pf=1.47
+  all five | D / W / M | long plus stricter shorts | half off at +1R
+    all   n=365 win=50.7% R=+0.087 pf=1.18  from 738 GO signals
+    train n=219 win=51.6% R=+0.085 pf=1.18
+    test  n=146 win=49.3% R=+0.091 pf=1.18
+  all five | D / W / M | long plus stricter shorts | NY and buffer and half off
+    all   n=349 win=53.3% R=+0.113 pf=1.24  from 738 GO signals
+    train n=209 win=51.2% R=+0.062 pf=1.13
+    test  n=140 win=56.4% R=+0.188 pf=1.43
+
+2) Deeper entries at 2:1 and 3:1, near-edge comparison included
+  all five | 1H / 4H / D | near edge | min 2R | 9 EMA exit | fill 41.2% of 2575
+    train n=637 win=23.7% R=+0.289 pf=1.54
+    test  n=424 win=23.6% R=+0.283 pf=1.56
+  all five | 1H / 4H / D | near edge | min 2R | opposing zone | fill 25.3% of 2575
+    train n=391 win=17.4% R=+0.025 pf=1.03
+    test  n=260 win=24.6% R=+0.638 pf=1.85
+  all five | 1H / 4H / D | near edge | min 3R | 9 EMA exit | fill 18.1% of 2575
+    train n=280 win=16.1% R=+0.085 pf=1.14
+    test  n=186 win=26.3% R=+0.428 pf=1.88
+  all five | 1H / 4H / D | near edge | min 3R | opposing zone | fill 18.1% of 2575
+    train n=280 win=15.0% R=+0.115 pf=1.13
+    test  n=186 win=22.0% R=+0.862 pf=2.11
+  all five | 1H / 4H / D | 38% into the zone | min 2R | 9 EMA exit | fill 45.0% of 2575
+    train n=696 win=14.8% R=+0.259 pf=1.42
+    test  n=464 win=19.2% R=+0.320 pf=1.55
+  all five | 1H / 4H / D | 38% into the zone | min 2R | opposing zone | fill 34.3% of 2575
+    train n=530 win=16.0% R=+0.053 pf=1.06
+    test  n=354 win=24.9% R=+0.812 pf=2.08
+  all five | 1H / 4H / D | 38% into the zone | min 3R | 9 EMA exit | fill 27.2% of 2575
+    train n=421 win=12.6% R=+0.196 pf=1.30
+    test  n=280 win=19.6% R=+0.303 pf=1.51
+  all five | 1H / 4H / D | 38% into the zone | min 3R | opposing zone | fill 27.2% of 2575
+    train n=421 win=13.3% R=+0.070 pf=1.08
+    test  n=280 win=21.4% R=+0.978 pf=2.24
+  all five | 1H / 4H / D | 50% into the zone | min 2R | 9 EMA exit | fill 46.5% of 2575
+    train n=720 win=15.4% R=+0.360 pf=1.57
+    test  n=478 win=18.2% R=+0.339 pf=1.56
+  all five | 1H / 4H / D | 50% into the zone | min 2R | opposing zone | fill 36.6% of 2575
+    train n=566 win=15.0% R=+0.081 pf=1.10
+    test  n=377 win=22.3% R=+0.518 pf=1.67
+  all five | 1H / 4H / D | 50% into the zone | min 3R | 9 EMA exit | fill 29.9% of 2575
+    train n=463 win=13.8% R=+0.314 pf=1.46
+    test  n=308 win=17.5% R=+0.177 pf=1.29
+  all five | 1H / 4H / D | 50% into the zone | min 3R | opposing zone | fill 29.9% of 2575
+    train n=463 win=11.9% R=+0.051 pf=1.06
+    test  n=308 win=20.1% R=+0.686 pf=1.86
+  all five | 1H / 4H / D | 38% to 62% retrace of the impulse | min 2R | 9 EMA exit | fill 3.5% of 2575
+    train n=55 win=41.8% R=+0.429 pf=2.12
+    test  n=36 win=41.7% R=+0.476 pf=2.56
+  all five | 1H / 4H / D | 38% to 62% retrace of the impulse | min 2R | opposing zone | fill 1.4% of 2575
+    train n=21 win=33.3% R=+0.473 pf=1.71
+    test  n=14 win=50.0% R=+0.856 pf=2.71
+  all five | 1H / 4H / D | 38% to 62% retrace of the impulse | min 3R | 9 EMA exit | fill 0.6% of 2575
+    train n=9 win=55.6% R=+0.233 pf=1.70
+    test  n=6 win=16.7% R=-0.156 pf=0.53
+  all five | 1H / 4H / D | 38% to 62% retrace of the impulse | min 3R | opposing zone | fill 0.6% of 2575
+    train n=9 win=33.3% R=+0.988 pf=2.48
+    test  n=6 win=50.0% R=+1.148 pf=3.30
+  all five | D / W / M | near edge | min 2R | 9 EMA exit | fill 52.6% of 738
+    train n=234 win=26.9% R=+0.129 pf=1.26
+    test  n=154 win=31.2% R=+0.126 pf=1.25
+  all five | D / W / M | near edge | min 2R | opposing zone | fill 12.3% of 738
+    train n=55 win=25.5% R=+0.285 pf=1.38
+    test  n=36 win=25.0% R=+0.056 pf=1.07
+  all five | D / W / M | near edge | min 3R | 9 EMA exit | fill 7.0% of 738
+    train n=31 win=22.6% R=+0.269 pf=1.49
+    test  n=21 win=28.6% R=-0.036 pf=0.93
+  all five | D / W / M | near edge | min 3R | opposing zone | fill 7.0% of 738
+    train n=31 win=19.4% R=+0.421 pf=1.52
+    test  n=21 win=19.0% R=+0.045 pf=1.06
+  all five | D / W / M | 38% into the zone | min 2R | 9 EMA exit | fill 45.4% of 738
+    train n=201 win=18.4% R=+0.363 pf=1.67
+    test  n=134 win=19.4% R=+0.510 pf=1.81
+  all five | D / W / M | 38% into the zone | min 2R | opposing zone | fill 20.5% of 738
+    train n=91 win=22.0% R=-0.103 pf=0.87
+    test  n=60 win=23.3% R=-0.029 pf=0.96
+  all five | D / W / M | 38% into the zone | min 3R | 9 EMA exit | fill 12.6% of 738
+    train n=56 win=16.1% R=+0.125 pf=1.23
+    test  n=37 win=21.6% R=+0.809 pf=2.25
+  all five | D / W / M | 38% into the zone | min 3R | opposing zone | fill 12.6% of 738
+    train n=56 win=12.5% R=-0.322 pf=0.63
+    test  n=37 win=16.2% R=-0.096 pf=0.89
+  all five | D / W / M | 50% into the zone | min 2R | 9 EMA exit | fill 45.4% of 738
+    train n=201 win=14.9% R=+0.272 pf=1.50
+    test  n=134 win=16.4% R=+0.329 pf=1.51
+  all five | D / W / M | 50% into the zone | min 2R | opposing zone | fill 21.7% of 738
+    train n=96 win=21.9% R=-0.002 pf=1.00
+    test  n=64 win=21.9% R=+0.067 pf=1.09
+  all five | D / W / M | 50% into the zone | min 3R | 9 EMA exit | fill 16.4% of 738
+    train n=73 win=13.7% R=+0.108 pf=1.20
+    test  n=48 win=12.5% R=-0.101 pf=0.84
+  all five | D / W / M | 50% into the zone | min 3R | opposing zone | fill 16.4% of 738
+    train n=73 win=11.0% R=-0.333 pf=0.63
+    test  n=48 win=18.8% R=+0.062 pf=1.08
+  all five | D / W / M | 38% to 62% retrace of the impulse | min 2R | 9 EMA exit | fill 10.0% of 738
+    train n=44 win=38.6% R=+0.439 pf=2.21
+    test  n=30 win=43.3% R=+0.262 pf=1.87
+  all five | D / W / M | 38% to 62% retrace of the impulse | min 2R | opposing zone | fill 0.8% of 738
+    train n=4 win=25.0% R=-0.110 pf=0.85
+    test  n=2 win=50.0% R=+1.397 pf=3.79
+  all five | D / W / M | 38% to 62% retrace of the impulse | min 3R | 9 EMA exit | fill 0.5% of 738
+    train n=2 win=50.0% R=+0.070 pf=inf
+    test  n=2 win=50.0% R=+1.397 pf=inf
+  all five | D / W / M | 38% to 62% retrace of the impulse | min 3R | opposing zone | fill 0.5% of 738
+    train n=2 win=0.0% R=-1.000 pf=0.00
+    test  n=2 win=50.0% R=+1.397 pf=3.79
+  index | 1H / 4H / D | near edge | min 2R | 9 EMA exit | fill 43.5% of 1881
+    train n=491 win=23.6% R=+0.348 pf=1.63
+    test  n=328 win=25.3% R=+0.334 pf=1.67
+  index | 1H / 4H / D | near edge | min 2R | opposing zone | fill 26.5% of 1881
+    train n=299 win=17.4% R=+0.079 pf=1.10
+    test  n=199 win=25.1% R=+0.570 pf=1.76
+  index | 1H / 4H / D | near edge | min 3R | 9 EMA exit | fill 19.5% of 1881
+    train n=220 win=18.6% R=+0.236 pf=1.42
+    test  n=147 win=26.5% R=+0.428 pf=1.87
+  index | 1H / 4H / D | near edge | min 3R | opposing zone | fill 19.5% of 1881
+    train n=220 win=15.9% R=+0.202 pf=1.24
+    test  n=147 win=20.4% R=+0.662 pf=1.83
+  index | 1H / 4H / D | 38% into the zone | min 2R | 9 EMA exit | fill 45.9% of 1881
+    train n=518 win=14.3% R=+0.250 pf=1.39
+    test  n=346 win=18.5% R=+0.323 pf=1.55
+  index | 1H / 4H / D | 38% into the zone | min 2R | opposing zone | fill 34.4% of 1881
+    train n=389 win=14.9% R=+0.054 pf=1.06
+    test  n=259 win=25.1% R=+0.865 pf=2.16
+  index | 1H / 4H / D | 38% into the zone | min 3R | 9 EMA exit | fill 28.0% of 1881
+    train n=316 win=12.7% R=+0.223 pf=1.33
+    test  n=211 win=19.4% R=+0.312 pf=1.52
+  index | 1H / 4H / D | 38% into the zone | min 3R | opposing zone | fill 28.0% of 1881
+    train n=316 win=12.0% R=+0.072 pf=1.08
+    test  n=211 win=22.3% R=+1.013 pf=2.30
+  index | 1H / 4H / D | 50% into the zone | min 2R | 9 EMA exit | fill 47.6% of 1881
+    train n=538 win=15.2% R=+0.377 pf=1.57
+    test  n=358 win=16.8% R=+0.334 pf=1.56
+  index | 1H / 4H / D | 50% into the zone | min 2R | opposing zone | fill 37.1% of 1881
+    train n=419 win=14.1% R=+0.035 pf=1.04
+    test  n=279 win=22.6% R=+0.501 pf=1.65
+  index | 1H / 4H / D | 50% into the zone | min 3R | 9 EMA exit | fill 30.5% of 1881
+    train n=344 win=14.2% R=+0.364 pf=1.53
+    test  n=230 win=15.2% R=+0.113 pf=1.18
+  index | 1H / 4H / D | 50% into the zone | min 3R | opposing zone | fill 30.5% of 1881
+    train n=344 win=11.3% R=+0.066 pf=1.07
+    test  n=230 win=18.7% R=+0.515 pf=1.63
+  index | 1H / 4H / D | 38% to 62% retrace of the impulse | min 2R | 9 EMA exit | fill 4.1% of 1881
+    train n=47 win=42.6% R=+0.523 pf=2.37
+    test  n=31 win=41.9% R=+0.548 pf=2.70
+  index | 1H / 4H / D | 38% to 62% retrace of the impulse | min 2R | opposing zone | fill 1.5% of 1881
+    train n=17 win=35.3% R=+0.639 pf=1.99
+    test  n=11 win=45.5% R=+0.682 pf=2.25
+  index | 1H / 4H / D | 38% to 62% retrace of the impulse | min 3R | 9 EMA exit | fill 0.7% of 1881
+    train n=8 win=62.5% R=+0.387 pf=2.55
+    test  n=5 win=20.0% R=-0.187 pf=0.53
+  index | 1H / 4H / D | 38% to 62% retrace of the impulse | min 3R | opposing zone | fill 0.7% of 1881
+    train n=8 win=37.5% R=+1.237 pf=2.98
+    test  n=5 win=40.0% R=+0.757 pf=2.26
+  index | D / W / M | near edge | min 2R | 9 EMA exit | fill 55.1% of 613
+    train n=203 win=26.6% R=+0.102 pf=1.20
+    test  n=135 win=27.4% R=-0.022 pf=0.96
+  index | D / W / M | near edge | min 2R | opposing zone | fill 11.7% of 613
+    train n=43 win=18.6% R=-0.003 pf=1.00
+    test  n=29 win=24.1% R=-0.073 pf=0.90
+  index | D / W / M | near edge | min 3R | 9 EMA exit | fill 6.9% of 613
+    train n=25 win=24.0% R=+0.104 pf=1.17
+    test  n=17 win=23.5% R=+0.204 pf=1.38
+  index | D / W / M | near edge | min 3R | opposing zone | fill 6.9% of 613
+    train n=25 win=12.0% R=-0.243 pf=0.72
+    test  n=17 win=17.6% R=+0.273 pf=1.33
+  index | D / W / M | 38% into the zone | min 2R | 9 EMA exit | fill 45.7% of 613
+    train n=169 win=17.2% R=+0.307 pf=1.54
+    test  n=111 win=18.9% R=+0.243 pf=1.39
+  index | D / W / M | 38% into the zone | min 2R | opposing zone | fill 18.4% of 613
+    train n=68 win=22.1% R=-0.092 pf=0.88
+    test  n=45 win=24.4% R=-0.095 pf=0.87
+  index | D / W / M | 38% into the zone | min 3R | 9 EMA exit | fill 11.3% of 613
+    train n=41 win=17.1% R=+0.210 pf=1.37
+    test  n=28 win=10.7% R=-0.225 pf=0.68
+  index | D / W / M | 38% into the zone | min 3R | opposing zone | fill 11.3% of 613
+    train n=41 win=14.6% R=-0.231 pf=0.73
+    test  n=28 win=10.7% R=-0.430 pf=0.52
+  index | D / W / M | 50% into the zone | min 2R | 9 EMA exit | fill 45.0% of 613
+    train n=166 win=14.5% R=+0.228 pf=1.40
+    test  n=110 win=16.4% R=+0.152 pf=1.23
+  index | D / W / M | 50% into the zone | min 2R | opposing zone | fill 19.2% of 613
+    train n=71 win=19.7% R=-0.090 pf=0.89
+    test  n=47 win=25.5% R=+0.101 pf=1.14
+  index | D / W / M | 50% into the zone | min 3R | 9 EMA exit | fill 14.4% of 613
+    train n=53 win=15.1% R=+0.198 pf=1.35
+    test  n=35 win=11.4% R=-0.114 pf=0.82
+  index | D / W / M | 50% into the zone | min 3R | opposing zone | fill 14.4% of 613
+    train n=53 win=9.4% R=-0.398 pf=0.56
+    test  n=35 win=20.0% R=-0.016 pf=0.98
+  index | D / W / M | 38% to 62% retrace of the impulse | min 2R | 9 EMA exit | fill 10.4% of 613
+    train n=38 win=34.2% R=+0.304 pf=1.77
+    test  n=26 win=34.6% R=+0.094 pf=1.27
+  index | D / W / M | 38% to 62% retrace of the impulse | min 2R | opposing zone | fill 0.8% of 613
+    train n=3 win=0.0% R=-1.000 pf=0.00
+    test  n=2 win=50.0% R=+0.781 pf=2.56
+  index | D / W / M | 38% to 62% retrace of the impulse | min 3R | 9 EMA exit | fill 0.5% of 613
+    train n=2 win=50.0% R=+0.070 pf=inf
+    test  n=1 win=0.0% R=+0.000 pf=nan
+  index | D / W / M | 38% to 62% retrace of the impulse | min 3R | opposing zone | fill 0.5% of 613
+    train n=2 win=0.0% R=-1.000 pf=0.00
+    test  n=1 win=0.0% R=-1.000 pf=0.00
+  gold GC | 1H / 4H / D | near edge | min 2R | 9 EMA exit | fill 34.9% of 694
+    train n=145 win=25.5% R=+0.138 pf=1.30
+    test  n=97 win=15.5% R=+0.041 pf=1.07
+  gold GC | 1H / 4H / D | near edge | min 2R | opposing zone | fill 22.0% of 694
+    train n=92 win=17.4% R=-0.134 pf=0.84
+    test  n=61 win=23.0% R=+0.840 pf=2.09
+  gold GC | 1H / 4H / D | near edge | min 3R | 9 EMA exit | fill 14.3% of 694
+    train n=59 win=8.5% R=-0.366 pf=0.42
+    test  n=40 win=22.5% R=+0.253 pf=1.46
+  gold GC | 1H / 4H / D | near edge | min 3R | opposing zone | fill 14.3% of 694
+    train n=59 win=13.6% R=-0.115 pf=0.87
+    test  n=40 win=25.0% R=+1.435 pf=2.91
+  gold GC | 1H / 4H / D | 38% into the zone | min 2R | 9 EMA exit | fill 42.7% of 694
+    train n=178 win=16.9% R=+0.313 pf=1.56
+    test  n=118 win=20.3% R=+0.274 pf=1.47
+  gold GC | 1H / 4H / D | 38% into the zone | min 2R | opposing zone | fill 34.0% of 694
+    train n=142 win=19.0% R=+0.047 pf=1.06
+    test  n=94 win=24.5% R=+0.677 pf=1.90
+  gold GC | 1H / 4H / D | 38% into the zone | min 3R | 9 EMA exit | fill 25.1% of 694
+    train n=104 win=12.5% R=+0.120 pf=1.20
+    test  n=70 win=20.0% R=+0.266 pf=1.49
+  gold GC | 1H / 4H / D | 38% into the zone | min 3R | opposing zone | fill 25.1% of 694
+    train n=104 win=17.3% R=+0.131 pf=1.16
+    test  n=70 win=18.6% R=+0.758 pf=1.93
+  gold GC | 1H / 4H / D | 50% into the zone | min 2R | 9 EMA exit | fill 43.5% of 694
+    train n=181 win=17.1% R=+0.358 pf=1.63
+    test  n=121 win=20.7% R=+0.283 pf=1.46
+  gold GC | 1H / 4H / D | 50% into the zone | min 2R | opposing zone | fill 35.3% of 694
+    train n=147 win=17.0% R=+0.102 pf=1.12
+    test  n=98 win=22.4% R=+0.738 pf=1.95
+  gold GC | 1H / 4H / D | 50% into the zone | min 3R | 9 EMA exit | fill 28.4% of 694
+    train n=118 win=15.3% R=+0.270 pf=1.42
+    test  n=79 win=20.3% R=+0.213 pf=1.37
+  gold GC | 1H / 4H / D | 50% into the zone | min 3R | opposing zone | fill 28.4% of 694
+    train n=118 win=15.3% R=+0.165 pf=1.19
+    test  n=79 win=21.5% R=+0.937 pf=2.19
+  gold GC | 1H / 4H / D | 38% to 62% retrace of the impulse | min 2R | 9 EMA exit | fill 1.9% of 694
+    train n=8 win=37.5% R=-0.076 pf=0.80
+    test  n=5 win=40.0% R=-0.042 pf=0.79
+  gold GC | 1H / 4H / D | 38% to 62% retrace of the impulse | min 2R | opposing zone | fill 1.0% of 694
+    train n=4 win=25.0% R=-0.235 pf=0.69
+    test  n=3 win=66.7% R=+1.494 pf=5.48
+  gold GC | 1H / 4H / D | 38% to 62% retrace of the impulse | min 3R | 9 EMA exit | fill 0.3% of 694
+    train n=1 win=0.0% R=-1.000 pf=0.00
+    test  n=1 win=0.0% R=+0.000 pf=nan
+  gold GC | 1H / 4H / D | 38% to 62% retrace of the impulse | min 3R | opposing zone | fill 0.3% of 694
+    train n=1 win=0.0% R=-1.000 pf=0.00
+    test  n=1 win=100.0% R=+3.105 pf=inf
+  gold GC | D / W / M | near edge | min 2R | 9 EMA exit | fill 40.0% of 125
+    train n=30 win=36.7% R=+0.591 pf=2.18
+    test  n=20 win=45.0% R=+0.707 pf=3.36
+  gold GC | D / W / M | near edge | min 2R | opposing zone | fill 15.2% of 125
+    train n=11 win=36.4% R=+0.783 pf=2.23
+    test  n=8 win=50.0% R=+1.413 pf=3.83
+  gold GC | D / W / M | near edge | min 3R | 9 EMA exit | fill 8.0% of 125
+    train n=6 win=33.3% R=+0.315 pf=1.94
+    test  n=4 win=25.0% R=-0.098 pf=0.80
+  gold GC | D / W / M | near edge | min 3R | opposing zone | fill 8.0% of 125
+    train n=6 win=33.3% R=+1.289 pf=2.93
+    test  n=4 win=50.0% R=+1.924 pf=4.85
+  gold GC | D / W / M | 38% into the zone | min 2R | 9 EMA exit | fill 44.0% of 125
+    train n=33 win=27.3% R=+1.496 pf=4.80
+    test  n=22 win=18.2% R=+0.593 pf=1.93
+  gold GC | D / W / M | 38% into the zone | min 2R | opposing zone | fill 30.4% of 125
+    train n=23 win=21.7% R=-0.136 pf=0.83
+    test  n=15 win=20.0% R=+0.168 pf=1.21
+  gold GC | D / W / M | 38% into the zone | min 3R | 9 EMA exit | fill 19.2% of 125
+    train n=14 win=14.3% R=-0.188 pf=0.67
+    test  n=10 win=50.0% R=+3.724 pf=13.41
+  gold GC | D / W / M | 38% into the zone | min 3R | opposing zone | fill 19.2% of 125
+    train n=14 win=7.1% R=-0.541 pf=0.42
+    test  n=10 win=30.0% R=+0.751 pf=2.07
+  gold GC | D / W / M | 50% into the zone | min 2R | 9 EMA exit | fill 47.2% of 125
+    train n=35 win=17.1% R=+0.483 pf=2.06
+    test  n=24 win=16.7% R=+1.140 pf=2.95
+  gold GC | D / W / M | 50% into the zone | min 2R | opposing zone | fill 33.6% of 125
+    train n=25 win=28.0% R=+0.249 pf=1.35
+    test  n=17 win=11.8% R=-0.026 pf=0.97
+  gold GC | D / W / M | 50% into the zone | min 3R | 9 EMA exit | fill 26.4% of 125
+    train n=20 win=10.0% R=-0.080 pf=0.80
+    test  n=13 win=15.4% R=-0.142 pf=0.82
+  gold GC | D / W / M | 50% into the zone | min 3R | opposing zone | fill 26.4% of 125
+    train n=20 win=15.0% R=-0.162 pf=0.81
+    test  n=13 win=15.4% R=+0.273 pf=1.32
+  gold GC | D / W / M | 38% to 62% retrace of the impulse | min 2R | 9 EMA exit | fill 8.0% of 125
+    train n=6 win=83.3% R=+1.903 pf=inf
+    test  n=4 win=75.0% R=+0.446 pf=2.78
+  gold GC | D / W / M | 38% to 62% retrace of the impulse | min 2R | opposing zone | fill 0.8% of 125
+    train n=1 win=100.0% R=+3.794 pf=inf
+    test  n=0
+  gold GC | D / W / M | 38% to 62% retrace of the impulse | min 3R | 9 EMA exit | fill 0.8% of 125
+    train n=1 win=100.0% R=+2.794 pf=inf
+    test  n=0
+  gold GC | D / W / M | 38% to 62% retrace of the impulse | min 3R | opposing zone | fill 0.8% of 125
+    train n=1 win=100.0% R=+3.794 pf=inf
+    test  n=0
+
+3) Notes
+  A deeper entry fills less often. The fill share is printed beside each line.
+  jay_sd.pine defaults are not changed by this study.

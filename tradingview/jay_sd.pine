@@ -1,6 +1,6 @@
 //@version=6
 indicator("Jay S&D", overlay=true, max_bars_back=500, max_boxes_count=500, max_labels_count=500, max_lines_count=500)
-// v290: stale comments cleaned, unused zone inputs marked as kept for saved settings, optional MTF BOS and MSS
+// v291: optional New York GO gate, stop buffer, and half off at +1R, all default off
 
 //-----------------------------------------------------------------------------
 // SETTINGS
@@ -155,6 +155,21 @@ color bos_bull = input.color(#2ECC71, 'Bullish BOS And MSS', group=bos_group, in
 color bos_bear = input.color(#FF5252, 'Bearish BOS And MSS', group=bos_group, inline='bosc')
 bool bos_tag = input.bool(false, 'Tag Zones Near A Break', group=bos_group, tooltip='Off by default. On: a drawn zone gets a note when a BOS or MSS line sits inside it or within the distance below, or when the zone is the origin the break left from. This is a note only. The 20 point score and the GO rules do not use it.')
 float bos_near = input.float(1.0, 'Zone Near A Break Within (x typical body)', minval=0.0, step=0.5, group=bos_group, tooltip='How close a zone must sit to a BOS or MSS price to get the note, in typical bodies of the zone timeframe. 1 = within one typical body, or the break price is inside the zone.')
+// added last so earlier inputs keep their ids and existing chart settings stay put
+string go_opt_group = 'Optional GO And Trade Management'
+// go_side_depth_study.py, 1H GO on ES SPX NQ NDX GC with at least 2R room and the 9 EMA exit:
+// New York hours train +0.174R over 272, test +0.460R over 181, against plain train +0.289R over 637 and test +0.283R over 424.
+// The win rate stayed near 27%. Off by default.
+bool ny_go = input.bool(false, 'New York Session Only For GO', group=go_opt_group, tooltip='Off by default. On: a setup is a GO only from 09:30 to 16:00 New York time. Outside those hours the label says WAIT FOR NEW YORK SESSION. Daily and higher charts ignore this switch, because a daily candle is not an intraday session.')
+// same study, stop a quarter of the zone past the far edge: train +0.313R over 573, test +0.343R over 382, against plain train +0.289R and test +0.283R. Off by default.
+bool stop_buf_on = input.bool(false, 'Stop Buffer Past Far Edge', group=go_opt_group, tooltip='Off by default. On: the stop, the risk to reward, the +1R breakeven price, and the trade line all use a stop past the far edge by the multiplier below.')
+float stop_buf = input.float(0.25, 'Stop Buffer (x zone height)', minval=0.0, step=0.05, group=go_opt_group, tooltip='Used only when Stop Buffer Past Far Edge is on. 0.25 means the stop sits a quarter of the zone height past the far edge.')
+// same study, half off at +1R with the runner still needing 2R room: train +0.006R over 637, test +0.058R over 424. Win rate rose to about 48%, R per trade fell. Off by default.
+bool half_off = input.bool(false, 'Take Half Off At +1R', group=go_opt_group, tooltip='Off by default. On: at +1R the trade line marks half the position off and moves the runner stop to breakeven. The runner still uses the existing target and the 9 EMA exit.')
+float stop_pad_mult = stop_buf_on ? stop_buf : 0.0
+ny_session_ok() =>
+    int mins = hour(time, 'America/New_York') * 60 + minute(time, 'America/New_York')
+    timeframe.in_seconds() >= 86400 or (mins >= 9 * 60 + 30 and mins < 16 * 60)
 // the score a GO needs: higher when the Low timeframe is under 1 hour (see scalp_min)
 int go_min = timeframe.in_seconds(TF0) < 3600 ? scalp_min : alert_min
 // EMA agreement only gates a GO when the Low timeframe is under 1 hour. Backtested 2026-11-23 on first touches of fresh
@@ -1852,7 +1867,8 @@ entry_hint(Zone z, bool is_supply, int et, int pur, int s_trend) =>
     float far = is_supply ? z.b.get_top() : z.b.get_bottom()
     string side = is_supply ? "sell" : "buy"
     string tf = tf_name(slot_tf(z.slot))
-    string stop = "stop just past " + str.tostring(far, format.mintick)
+    float stop_px = far - (is_supply ? -1 : 1) * stop_pad_mult * (z.b.get_top() - z.b.get_bottom())
+    string stop = "stop " + (stop_buf_on ? "past " : "just past ") + str.tostring(stop_px, format.mintick)
     et == 0 ? "HOW: no trade here. Zones under 1 hour are one and done and this one has had its touch; it is removed when price comes back." :
      et == 1 ? "HOW (touch entry, fresh zone, purity 4): set a " + side + " limit at " + str.tostring(near, format.mintick) + ", " + stop + ". It fills the moment price comes back. Only take it with the trend and the EMA signal with the zone, or counter trend under 1 hour with the EMA signal with the zone (then hold for the target zone: most of these lose, the edge is in the ones that run)." :
      et == 2 ? "HOW (zone entry, touched once under half way, with the trend): no limit order. Wait for a " + tf + " candle to close inside the zone, then " + side + " inside it (limit or market), " + stop + ". No close inside, no trade." :
@@ -1874,7 +1890,9 @@ trade_walk(Zone z, bool is_supply, int et) =>
     float r_end = na
     float top = z.b.get_top()
     float btm = z.b.get_bottom()
-    float far = is_supply ? top : btm
+    float far_edge = is_supply ? top : btm
+    float hgt_stop = top - btm
+    float far = far_edge - (is_supply ? -1 : 1) * stop_pad_mult * hgt_stop
     int d = is_supply ? -1 : 1
     // entry: Touch at the near edge on the first retest, Zone at the close of the first candle inside, Exit at the
     // close of the candle back out. The latter two enter at a close, so their walk starts on the candle after
@@ -1913,12 +1931,18 @@ trade_walk(Zone z, bool is_supply, int et) =>
                     state := 2
                     k1 := k
                     t1r := time_close[k]
+            // half off at +1R: the banked half is +1R, the runner keeps the exit already computed
+            if half_off and state >= 2 and not na(r_end)
+                r_end := 0.5 * 1.0 + 0.5 * r_end
+            else if half_off and state == 2
+                r_end := 0.5
             string ema_nm = str.tostring(ema_fast_len) + " EMA"
             string cross = tf_name(TF0) + " close " + (is_supply ? "above" : "below") + " the " + ema_nm
-            txt := state == 1 ? "TRADE (" + entry_name(et) + "): in at " + str.tostring(near, format.mintick) + ", stop " + str.tostring(far, format.mintick) + " | at +1R (" + str.tostring(near + d * risk, format.mintick) + ") stop to breakeven, then exit on a " + cross :
-                 state == 2 ? "TRADE: stop at breakeven " + str.tostring(near, format.mintick) + " | exit on the first " + cross :
+            string half_s = half_off ? " | half off at +1R, runner stop to breakeven" : " | at +1R (" + str.tostring(near + d * risk, format.mintick) + ") stop to breakeven"
+            txt := state == 1 ? "TRADE (" + entry_name(et) + "): in at " + str.tostring(near, format.mintick) + ", stop " + str.tostring(far, format.mintick) + half_s + ", then exit on a " + cross :
+                 state == 2 ? "TRADE: stop at breakeven " + str.tostring(near, format.mintick) + (half_off ? " | half already off at +1R" : "") + " | exit on the first " + cross :
                  state == 3 ? "TRADE DONE: " + ema_nm + " exit at " + str.tostring(close[ke], format.mintick) + " (" + (r_end >= 0 ? "+" : "") + str.tostring(r_end, "#.#") + "R)" :
-                 state == 4 ? "TRADE DONE: stopped out (-1R)" : "TRADE DONE: breakeven stop (0R)"
+                 state == 4 ? "TRADE DONE: stopped out (-1R)" : "TRADE DONE: breakeven stop (" + (half_off ? "+0.5R after half off" : "0R") + ")"
     [state, txt, n, k1, ke, r_end]
 
 // Take profit cap under 1 hour: when the opposing zone is 10R or more away (or there is none; 5 to 10R holding for the
@@ -1928,13 +1952,13 @@ trade_walk(Zone z, bool is_supply, int et) =>
 tp_line(Zone z, bool is_supply, float rr) =>
     float near = is_supply ? z.b.get_bottom() : z.b.get_top()
     float hgt = z.b.get_top() - z.b.get_bottom()
-    float tp = near + (is_supply ? -1 : 1) * 5 * hgt
+    float tp = near + (is_supply ? -1 : 1) * 5 * hgt * (1.0 + stop_pad_mult)
     timeframe.in_seconds(slot_tf(z.slot)) < 3600 and hgt > 0 and (na(rr) or rr >= 10) ? "TP: 5R at " + str.tostring(tp, format.mintick) + (na(rr) ? " (no opposing zone)" : " (the opposing zone is " + str.tostring(rr, "#.#") + "R away, too far to hold for)") + ", or the 9 EMA exit if it comes first" : ""
 
 // BE and EXIT markers on the chart, cleared with the target labels
 trade_marks(bool is_supply, int state, int k1, int ke, float r_end) =>
     if state >= 2 and k1 >= 0
-        tgt_labels.push(label.new(bar_index - k1, is_supply ? low[k1] : high[k1], "BE", style=is_supply ? label.style_label_up : label.style_label_down, color=color.new(color.white, 100), textcolor=color.new(color.white, 0), size=size.small))
+        tgt_labels.push(label.new(bar_index - k1, is_supply ? low[k1] : high[k1], half_off ? "HALF" : "BE", style=is_supply ? label.style_label_up : label.style_label_down, color=color.new(color.white, 100), textcolor=color.new(color.white, 0), size=size.small))
     if state >= 3 and ke >= 0
         string t = state == 3 ? "EXIT " + (r_end >= 0 ? "+" : "") + str.tostring(r_end, "#.#") + "R" : state == 4 ? "STOP -1R" : "BE 0R"
         tgt_labels.push(label.new(bar_index - ke, is_supply ? high[ke] : low[ke], t, style=is_supply ? label.style_label_down : label.style_label_up, color=color.new(color.white, 100), textcolor=state == 3 and r_end > 0 ? color.new(#2ECC71, 0) : color.new(#FF6B6B, 0), size=size.small))
@@ -2379,8 +2403,9 @@ score_zone(Zone z, bool is_supply, float r_top, float r_btm, box opp, string opp
         float entry = is_supply ? btm : top
         float target = is_supply ? opp.get_top() : opp.get_bottom()
         float reward = is_supply ? entry - target : target - entry
-        if reward > 0
-            rrr := reward / hgt
+        float risk = hgt * (1.0 + stop_pad_mult)
+        if reward > 0 and risk > 0
+            rrr := reward / risk
     int s_rrr = na(rrr) ? 0 : rrr >= 5 ? 4 : rrr >= 3 ? 2 : 0
     int total = s_range + s_time + s_trend + s_move + s_os + s_pur + s_rrr
     [total, s_range, s_time, s_trend, s_move, s_os, s_pur, s_rrr, rrr, ratio, pos, opp_nm, split]
@@ -2415,11 +2440,12 @@ entry_state(Zone z, bool is_supply, int total, int ema_n, int slot, int et, int 
     bool late = et == 1 and z.inside and not na(z.zc_t) and z.zc_t < time
     bool timing = et == 0 ? false : et == 1 ? ((z.inside and not late) or gap_live) : et == 2 ? (z.inside and not na(z.zc_t)) : (not z.inside and visit_live(z))
     bool ema_ok = sec or (et == 1 ? ema_n == 1 : not ema_need or ema_n == 1)
-    bool go = valid and timing and ema_ok
+    bool ny_ok = not ny_go or ny_session_ok()
+    bool go = valid and timing and ema_ok and ny_ok
     string why = et == 2 ? "zone entry, a " + tf + " candle closed inside" : et == 3 ? "exit entry, a " + tf + " candle closed back out" :
          z.inside ? (sec ? "SECOND TOUCH: the first touch ran +1R, touch entry" : ct ? "COUNTER TREND touch entry: hold for the target zone, no 2R exit" : "touch entry, retest now") : "gap away, no retest needed"
     string wait = sec ? "WAIT FOR THE SECOND TOUCH (the first ran +1R, touch entry)" : et == 1 ? "WAIT FOR RETEST (touch entry)" : et == 2 ? (z.inside ? "WAIT FOR A " + tf + " CLOSE INSIDE (zone entry)" : "WAIT FOR PRICE (zone entry)") : (z.inside ? "WAIT FOR A " + tf + " CLOSE BACK OUT (exit entry)" : "WAIT FOR PRICE TO GO IN AND TURN (exit entry)")
-    string st = et == 0 ? "NO (one and done: this " + tf + " zone has had its touch)" : late and not gap_live ? "NO (late: a " + tf + " candle already closed inside the zone)" : not valid ? (et == 1 ? (s_trend == 0 and timeframe.in_seconds(slot_tf(slot)) < 3600 ? (ct_far and total >= go_min - 4 ? "NO (counter trend touch stretched " + str.tostring(-vz, "#.#") + " bands from VWAP, needs within 1)" : "NO (counter trend touch needs score " + str.tostring(go_min - 4) + ")") : "NO (touch entry needs the " + tf_name(TF1) + " trend with the zone)") : "NO (score under " + str.tostring(go_min) + ")") : not timing ? wait : not ema_ok ? "WAIT FOR EMA (" + why + ", EMA not with the zone)" : "GO (" + why + ")"
+    string st = et == 0 ? "NO (one and done: this " + tf + " zone has had its touch)" : late and not gap_live ? "NO (late: a " + tf + " candle already closed inside the zone)" : not valid ? (et == 1 ? (s_trend == 0 and timeframe.in_seconds(slot_tf(slot)) < 3600 ? (ct_far and total >= go_min - 4 ? "NO (counter trend touch stretched " + str.tostring(-vz, "#.#") + " bands from VWAP, needs within 1)" : "NO (counter trend touch needs score " + str.tostring(go_min - 4) + ")") : "NO (touch entry needs the " + tf_name(TF1) + " trend with the zone)") : "NO (score under " + str.tostring(go_min) + ")") : not timing ? wait : not ema_ok ? "WAIT FOR EMA (" + why + ", EMA not with the zone)" : not ny_ok ? "WAIT FOR NEW YORK SESSION (" + why + ")" : "GO (" + why + ")"
     [go, st]
 
 score_line(int total, int s_range, int s_time, int s_trend, int s_move, int s_os, int s_pur, int s_rrr, float rrr, float ratio, float pos, string opp_nm, float r_top, float r_btm, string r_top_nm, string r_btm_nm, bool split) =>

@@ -793,6 +793,11 @@ def build_trades(name, combo, cache):
                         origin=origin,
                         session=session_of(int(tt[i]), entry_sec),
                         gap=et == "GAP",
+                        top=z["top"],
+                        btm=z["btm"],
+                        je=int(je),
+                        entry=float(entry),
+                        opp=float(opp_edge) if opp_edge == opp_edge else np.nan,
                         **{f"R_{k}": v for k, v in exits.items()},
                     )
                 )

@@ -5,7 +5,7 @@ It finds supply and demand zones the way Jay draws them by hand, scores the near
 Jay when a setup is a GO, manages the trade, and sends alerts to a scoring site. Follow every rule below exactly.
 Plain English in all labels and tooltips. Never use em dashes anywhere.
 
-indicator("Jay S&D", overlay=true, max_bars_back=500, max_boxes_count=500, max_labels_count=500, max_lines_count=100)
+indicator("Jay S&D", overlay=true, max_bars_back=500, max_boxes_count=500, max_labels_count=500, max_lines_count=500)
 
 ## 1. Timeframes (Trading Style)
 
@@ -150,7 +150,27 @@ drawn to the margin and tagged.
   Scorecard webhook (zone-scorecard.vercel.app). One alert per symbol: "Any alert() function call, Once per bar close".
 - alertcondition "Price near a target zone" when price has covered 80% of the distance between the two targets.
 
-## 11. Working rules
+## 11. Break of structure and market structure shift (optional, off by default)
+
+Up to three timeframes, each with its own swing length (default 7). A swing high is the highest high of that many
+candles on each side, confirmed only after those right-side candles have closed. A bullish break is a closed candle
+past the last swing high; a bearish break is a closed candle past the last swing low. Close is the default; a
+High and Low switch uses the wick instead. The first break, and any later break the same way as the last one, is a
+BOS. A break the other way is an MSS. Lines run from the swing to the break candle, with a BOS or MSS label.
+Optional HH, HL, LH and LL labels. Higher timeframes are read only after their candle closes.
+
+These lines are the break itself. They do not replace the Trend Change Lines, which stay the live control point of
+the scored 3 segment trend (swing length 10, confirmation 2, closes only). Oppositional structure stays a zone rule:
+the move out closed through an opposing zone of the same timeframe. It is not a BOS or MSS.
+
+Tag Zones Near A Break (off by default) writes a BREAK note on a zone when a BOS or MSS price sits inside it or
+within 1 typical body, or when the zone is the origin the break left from. The note does not change the 20 point
+score or the GO rules. lab_bos_proximity.py on public 5m and 1H candles, first touch, stop at the far edge:
+zones with a break after they formed and before the first touch, within 3 typical bodies, made -0.25R (1039 trades)
+against -0.02R for the rest. Origin zones made -0.39R (499). Any earlier break within 1 typical body made -0.05R
+against 0.00R. Proximity is a chart note only until a test on the indicator's own GO trades says otherwise.
+
+## 12. Working rules
 
 - Every zone rule change goes into ZONE_RULES.md first, is checked against zone_fixtures.csv with zone_struct.py (all
   must pass), then goes into jay_sd.pine with a version number in the commit.

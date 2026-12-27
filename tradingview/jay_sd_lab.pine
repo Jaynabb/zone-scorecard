@@ -1,17 +1,17 @@
 //@version=6
-indicator("Jay S&D Lab", overlay=true, max_bars_back=500, max_boxes_count=500, max_labels_count=500, max_lines_count=100)
+indicator("Jay S&D Lab", overlay=true, max_bars_back=500, max_boxes_count=500, max_labels_count=500, max_lines_count=500)
+// v290: stale comments cleaned, unused zone inputs marked as kept for saved settings, optional MTF BOS and MSS
 
 //-----------------------------------------------------------------------------
 // SETTINGS
-//-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
-// TRADING STYLE: the three timeframes. Slot 0 = Low (entry zones, the targets), slot 1 = Mid (trend),
-// slot 2 = High (range and backing). Matches the presets on the Zone Scorecard site.
+// Slot 0 = Low (entry zones, the targets), slot 1 = Mid (trend), slot 2 = High (range and backing).
+// Matches the presets on the Zone Scorecard site.
 //-----------------------------------------------------------------------------
 // QUICK TOGGLES: first in the settings so the dashed zones go on and off in one tap
 bool show_all = input.bool(true, 'Dashed Zones (old levels)', group='Quick Toggles', tooltip='On: every zone price has not closed through stays on the chart. The nearest ones per side are drawn in full (Show Nearest Zones Per Side); the rest are drawn as a dashed outline only (green demand, red supply), including zones past their touch limit (One And Done), which are never targets. So when price comes back to old supply or demand it is already marked. Off: only the full zones and the targets are drawn. Targets, scores and entries do not change either way.')
 bool show_htf = input.bool(false, 'Higher TF Zones', group='Quick Toggles', tooltip='Only with the Auto style. Off (default): only the chart timeframe\'s own zones are drawn, the entry zones. On: the Mid and High timeframe zones are drawn too, where they formed (see Extend below), each with a tag naming its timeframe and range in the space right of the last candle, at the zone\'s price. Scores, targets and entries use the higher timeframe zones either way.')
 bool ext_old = input.bool(false, 'Extend Higher TF Zones To Price', group='Quick Toggles', tooltip='Only with the Auto style and Higher TF Zones on. Off: the higher timeframe zones sit where they formed, from their base candle to the first time price came back to them (or to where they were confirmed when price never has), so the right side of the chart holds only the entry zones of the chart timeframe. On: they run from their base candle to the right margin, for a look at where they sit against price now. Scores, targets and entries do not change either way.')
+bool show_sb = input.bool(true, 'Standby Box (base forming)', group='Quick Toggles', tooltip='A gray dashed box over the base or doji candles that just closed at the live edge (body under half its range, or at most half a typical body). It grows while the base builds. While the next candle is forming and trades past the base\'s bodies, the box turns green FORMING DEMAND or red FORMING SUPPLY (wick to body), live; when that candle closes the real zone is drawn on that close. Chart timeframe only, nothing scored.')
 string style_group = 'Trading Style'
 string style = input.string('Auto (chart timeframe is the entry)', 'Trading Style', options=['Auto (chart timeframe is the entry)', 'Scalping (5m / 30m / 1H)', 'Scalping (5m / 15m / 1H)', 'Day Trading (1H / 4H / D)', 'Swing Trading (4H / D / W)', 'Longer Swing (D / W / M)', 'Custom'], group=style_group, tooltip='Low / Mid / High timeframes, from the trading sheet. Auto: the chart timeframe is the Low (entry) timeframe, so its zones are the scored targets on whatever chart is open, and Mid / High step up from it: 1m 5m/15m, 3m 15m/1H, 5m 30m/1H, 15m 1H/4H, 30m and 1H 4H/D, 2H to 4H D/W, D W/M, W M/3M. Scalping (short-term): 5 Min / 30 or 15 Min / Hourly. Day trading: 1 hr / 4 hr / Daily. Swing (weekly trading): 4 hr / Daily / Weekly. Longer swing (monthly trading): Daily / Weekly / Monthly. Low is where the entry zones (targets) come from, Mid is the trend, High is the range and the backing. Custom uses the three inputs below; the presets ignore them.')
 string tf_low_in = input.timeframe('D', 'Custom Low Timeframe', group=style_group, tooltip='Only used when Trading Style is Custom.')
@@ -48,20 +48,20 @@ tf_tag(string tf) =>
 string poi_group = 'Zone Settings'
 int max_zones = input.int(20, 'Max Zones Kept Per Timeframe', minval=2, maxval=80, group=poi_group, tooltip='Unbroken zones kept in memory per timeframe and side; the oldest is forgotten when the list is full. Only the nearest ones are drawn, see Zone Filters. Keep this high so an old base far below or above price is still there as a target when price finally returns to it.')
 int typ_len = input.int(20, 'Typical Body Lookback', minval=5, group=poi_group, tooltip='Number of candles used to measure the typical candle body (the median, so a few crash candles do not distort it). Every size rule below is a multiple of this typical body, so the script scales itself to any market and timeframe.')
-float impulse_mult = input.float(1.0, 'Impulse Min Body (x typical body)', minval=0.25, step=0.25, group=poi_group, tooltip='Floor for an impulse candle: its body must be at least this many typical bodies and move away from the base. The real test is relative: every base candle must be small compared with the impulse, see Base Candle Max.')
-float base_mult = input.float(0.5, 'Base Candle Max (x impulse body)', minval=0.1, maxval=1.0, step=0.1, group=poi_group, tooltip='A candle counts as part of the base if its body is at most this fraction of the impulse body (0.5 means the impulse is at least twice every base candle), or if it is a balance candle: body at most half its own range.')
+float impulse_mult = input.float(1.0, 'Impulse Min Body (x typical body)', minval=0.25, step=0.25, group=poi_group, tooltip='Kept so saved chart settings stay in place. The zone reader no longer uses this number: a move out is a close past the candle before it and past the base bodies.')
+float base_mult = input.float(0.5, 'Base Candle Max (x impulse body)', minval=0.1, maxval=1.0, step=0.1, group=poi_group, tooltip='Kept so saved chart settings stay in place. The zone reader no longer uses this number: a candle stays in the base while its range overlaps the next candle by at least half.')
 int base_max = input.int(10, 'Max Base Candles', minval=1, maxval=20, group=poi_group, tooltip='The base is the run of small candles immediately left of the impulse (a pause can run many candles). Each one must share price with the base so far, so the walk stops where the pause started. Supply zone = base wick high to lowest base body. Demand zone = base wick low to highest base body. On a base of two or more candles, a wick that reaches far beyond the base\'s other wicks (over three times their typical reach past the bodies, and longer than its own candle\'s body) is a liquidity spike and does not set the far edge.')
 float box_width = input.float(1.0, 'Fallback Zone Width (x typical body)', step=0.25, group=poi_group, tooltip='Only used when the base has no height, for example a single doji with no wick.')
 int zz_len = input.int(10, 'Zig Zag Swing Length', minval=1, group=poi_group, tooltip='A swing high must be the highest high of this many candles to its left (mirror for lows). Used by the zig zag and the trend readout.')
 int zz_right = input.int(2, 'Swing Confirmation Bars', minval=1, group=poi_group, tooltip='How many candles must close after an extreme before it counts as a swing. Small keeps the swings and the trend readout current; large makes them more certain.')
 
 string filt_group = 'Zone Filters'
-bool use_departure = input.bool(true, 'Require Strong Departure', group=filt_group, tooltip='Keep a zone only if price left it by at least the departure multiple of the zone height within the given number of candles. This is the 2x move rule.')
-float dep_mult = input.float(1.0, 'Departure (x zone height)', minval=0.25, step=0.25, group=filt_group, tooltip='Price must travel at least this many zone heights beyond the zone edge for the zone to count. Your 2x scoring rule still applies on the scorecard; this only decides whether a zone is drawn.')
+bool use_departure = input.bool(true, 'Require Strong Departure', group=filt_group, tooltip='On with Departure above 0: keep a zone only after price has left it by that multiple of 1.5 typical bodies. With Departure at 0 (the default) a zone is drawn when its move out candle closes, and this switch does not hold it back. The 2x move rule is scored on the sheet, not used to hide a zone.')
+float dep_mult = input.float(0.0, 'Departure (x 1.5 typical bodies)', minval=0.0, step=0.25, group=filt_group, tooltip='0 (default): a zone is drawn the moment its move out candle closes, on every timeframe, so its first retest is on the chart (Jay: zones drawn after the departure were already retested, the entry became the second retest). 1 = price must first leave the zone by 1.5 typical bodies (the old rule). Your 2x scoring rule still applies on the scorecard; this only decides when a zone is drawn.')
 int dep_bars = input.int(8, 'Departure Within (candles)', minval=1, maxval=20, group=filt_group, tooltip='A zone appears as soon as the impulse candle alone has departed this far, otherwise once the follow-through has, checked this many candles after the impulse. Under 1 hour the follow-through gets at least 20 candles (a slow breakout is still a zone), and dips back into the base before it is drawn do not count as its touch.')
 float max_height_mult = input.float(0.0, 'Max Zone Height (x typical body)', minval=0.0, step=0.5, group=filt_group, tooltip='0 = off (default): every zone is drawn however tall, and the score judges it. Set a number to skip zones taller than that many typical bodies of their own timeframe.')
 int max_touches = input.int(0, 'Remove Zone After N Touches', minval=0, group=filt_group, tooltip='A retest is price coming back into the zone after a candle closed back outside it. 0 = never remove by retests; purity is scored on the sheet instead.')
-bool one_done = input.bool(true, 'One And Done Under 1 Hour', group=filt_group, tooltip='Zones of a timeframe under 1 hour are tradable once: after price comes back for a second touch the zone is no longer a target. It stays drawn faint (Show All Valid Zones) until price closes through it. Your mentor\'s rule; on 5m backtests the first touch was the best one. Exception: when the first touch ran +1R before its stop, the second touch is a touch entry too (lab_second_touch.py: +0.30R per trade over 321, every symbol positive).')
+bool one_done = input.bool(true, 'One And Done Under 1 Hour', group=filt_group, tooltip='Zones of a timeframe under 1 hour are tradable once: after price comes back for a second touch the zone is no longer a target. It stays drawn faint (Dashed Zones) until price closes through it. Your mentor\'s rule; on 5m backtests the first touch was the best one. Exception: when the first touch ran +1R before its stop, the second touch is a touch entry too (lab_second_touch.py: +0.30R per trade over 321, every symbol positive).')
 bool corr_only = input.bool(false, 'Hide Higher Timeframe Zones Without Correlation', group=filt_group, tooltip='Off: higher timeframe zones are drawn as hollow frames wherever they are, which shows where price is heading. On: they are drawn only where they overlap a chart timeframe zone of the same side. Zones from lower timeframes are never drawn either way.')
 int show_n = input.int(3, 'Show Nearest Zones Per Side', minval=1, maxval=20, group=filt_group, tooltip='Per timeframe: draw only this many supply zones above price and demand zones below price. The rest stay in memory and appear when price moves toward them.')
 
@@ -118,23 +118,43 @@ color go_color = input.color(#2ECC71, 'Go Label Color', group=visual_group, tool
 color highlight_color = input.color(color.white, 'Nearest Zone Outline', group=visual_group)
 int target_tr = input.int(40, 'Target Zone Fill Transparency', minval=0, maxval=100, group=visual_group, tooltip='The two target zones (white outline) use this fill transparency instead of their timeframe value, so they stand out boldly.')
 color label_color = input.color(color.white, 'Text Color', group=visual_group)
-bool show_zigzag = input.bool(false, 'Show Zig Zag (chart timeframe)', group=visual_group)
+bool show_zigzag = input.bool(false, 'Show Zig Zag (chart timeframe)', group=visual_group, tooltip='Kept so saved chart settings stay in place. The zig zag drawing was removed to stay under the compiled size limit. The trend readout still uses the same swings.')
 bool show_trend = input.bool(true, 'Show Trend Readout', group=visual_group, tooltip='A box in the top right corner with the trend state of the High timeframe (top, for context), the Trend Timeframe (the Mid timeframe, scored) and the Low timeframe, read from the zig zag swings with the 3 segment rule: higher highs and higher lows is UP, lower highs and lower lows is DOWN, anything else is RANGE. The control point is the last higher low (up) or lower high (down); a close through it ends the trend.')
 bool show_tlines = input.bool(true, 'Trend Change Lines', group=visual_group, tooltip='A line across the chart with a price tag on the price scale at every price that changes the trend of the three timeframes of the Trading Style (High, Mid and Low), as in the trend readout (plus the chart timeframe when it is none of the three, such as a 2M chart): green turns or resumes it UP, red turns or resumes it DOWN. UP or DOWN: the control point. Consolidation: the control point and the last swing that resumes the old trend. Range: the swing high and the swing low.')
 bool show_dhl = input.bool(true, 'Daily Highs And Lows', group=visual_group, inline='dhl', tooltip='On every timeframe, four lines: today\'s high and low (still forming, dashed, they move as today makes a new high or low) and the previous trading day\'s high and low. Highs green, lows red. Days sets how many past days are drawn besides today (1 = yesterday only). Every line runs across the whole chart and is named with its date at the right end; today\'s (still forming) is dashed. Solid while no later candle has traded past it; once one does, it turns dotted and is marked (taken). Today\'s and yesterday\'s levels are also tagged on the price scale. Days follow the symbol\'s session (midnight UTC on crypto).')
 int dhl_days = input.int(1, 'Days', minval=1, maxval=20, group=visual_group, inline='dhl')
-bool show_fib = input.bool(true, 'Show High Timeframe Fib Range', group=visual_group, tooltip='Draws the range the Range score uses: a fib on the High timeframe (the highest of the three, set by the trading style), zone to zone: from the near edge of the High timeframe supply the last swing high came out of to the near edge of the High timeframe demand the last swing low came out of. An end with no such zone uses the swing price itself. Lines at 0, 25, 50, 75 and 100%. Demand in the bottom 25% scores 2 and below 75% scores 1; supply in the top 25% scores 2 and above 25% scores 1.')
+bool show_fib = input.bool(true, 'Show High Timeframe Fib Range', group=visual_group, tooltip='Draws the range the Range score uses: a fib on the High timeframe (the highest of the three, set by the trading style), zone to zone: from the near edge of the High timeframe supply the last swing high came out of to the near edge of the High timeframe demand the last swing low came out of. An end with no such zone uses the swing price itself. Four lines: 100% on the bottom edge of the supply, 0% on the top edge of the demand, 25% and 75% between. Demand in the bottom 25% scores 2 and below 75% scores 1; supply in the top 25% scores 2 and above 25% scores 1.')
 bool trend_auto = input.bool(true, 'Trend Readout Uses The Mid Timeframe', group=visual_group, tooltip='On: the readout scores the trend of the style\'s Mid timeframe. Off: it uses the Trend Timeframe below.')
 string trend_tf_in = input.timeframe('W', 'Trend Timeframe (when not automatic)', group=visual_group)
 string trend_tf = trend_auto ? TF1 : trend_tf_in
-bool show_labels = input.bool(false, 'Show Swing Labels (chart timeframe)', group=visual_group)
-color zigzag_color = input.color(color.gray, 'ZigZag Color', group=visual_group)
+bool show_labels = input.bool(false, 'Show Swing Labels (chart timeframe)', group=visual_group, tooltip='Kept so saved chart settings stay in place. Chart swing labels were removed with the zig zag drawing. Optional higher high and lower low labels live under Break Of Structure.')
+color zigzag_color = input.color(color.gray, 'ZigZag Color', group=visual_group, tooltip='Kept so saved chart settings stay in place. The zig zag drawing was removed.')
 bool show_zone_info = input.bool(false, 'Zone Facts On Every Box', group=visual_group, tooltip='Prints price range, base candle count, base date and origin (own base, gap refined, or read from the timeframe below) inside every drawn box. For checking a zone against the rules.')
 bool label_targets_only = input.bool(true, 'Label Only The Target Zones', group=visual_group, tooltip='Only the white outlined zones (the nearest on each side) get a label: timeframe, side, price range and the word TARGET, placed in the margin right of the last candle. Other boxes stay unlabeled. Turn off to also print timeframe and side inside every box.')
 // added last so earlier inputs keep their ids and existing chart settings stay put
-int label_width = input.int(45, 'Trade Label Width (characters)', minval=20, maxval=200, group=visual_group, tooltip='The target labels wrap their lines at this many characters, so the white trade box stays narrow. Raise it for a wider, shorter box.')
+int label_width = input.int(90, 'Trade Label Width (characters)', minval=20, maxval=200, group=visual_group, tooltip='The target labels wrap their lines at this many characters, so the white trade box stays narrow. Raise it for a wider, shorter box.')
 int scalp_min = input.int(16, 'Valid Setup Score When Low TF Under 1 Hour', minval=0, maxval=20, group=scan_group, tooltip='Used instead of Valid Setup Score when the Low timeframe is under 1 hour (Scalping). With One And Done on, every tradable zone there is fresh and scores the full 4 for purity, so purity no longer separates setups; the higher bar makes the other checks earn it.')
-float faint_reach = input.float(10.0, 'Faint Zones Within (x typical body)', minval=0.0, step=1.0, group=visual_group, tooltip='Show All Valid Zones draws a faint zone only when it is within this many typical candle bodies of its own timeframe from price (about 10 bodies: the Daily zones a few days of travel away, the Monthly zones a few months away). 0 = no limit. Faint zones of a timeframe below the chart timeframe are never drawn; the nearest zones and targets still are.')
+float faint_reach = input.float(10.0, 'Faint Zones Within (x typical body)', minval=0.0, step=1.0, group=visual_group, tooltip='Dashed Zones draws a faint zone only when it is within this many typical candle bodies of its own timeframe from price (about 10 bodies: the Daily zones a few days of travel away, the Monthly zones a few months away). 0 = no limit. Faint zones of a timeframe below the chart timeframe are never drawn; the nearest zones and targets still are.')
+// added last so earlier inputs keep their ids and existing chart settings stay put
+string bos_group = 'Break Of Structure'
+bool show_bos = input.bool(false, 'Show Break Of Structure And Market Structure Shift', group=bos_group, tooltip='Off by default. On: lines and labels where a closed candle breaks the last swing high or swing low, on up to three timeframes. A break in the same direction as the last break is a BOS (the trend continues). A break the other way is an MSS (the trend shifts). These lines mark the break itself. The Trend Change Lines stay the live prices that would change the scored trend.')
+string bos_tf1 = input.timeframe('', 'BOS Timeframe 1 (blank = chart)', group=bos_group, tooltip='Blank uses the chart timeframe.')
+string bos_tf2 = input.timeframe('60', 'BOS Timeframe 2', group=bos_group)
+string bos_tf3 = input.timeframe('240', 'BOS Timeframe 3', group=bos_group)
+bool bos_use2 = input.bool(true, 'Use BOS Timeframe 2', group=bos_group)
+bool bos_use3 = input.bool(false, 'Use BOS Timeframe 3', group=bos_group)
+int bos_sw1 = input.int(7, 'BOS Swing Length 1', minval=1, maxval=50, group=bos_group, tooltip='A swing high is the highest high of this many candles on each side. Default 7, the same as the open source MTF BOS and MSS script.')
+int bos_sw2 = input.int(7, 'BOS Swing Length 2', minval=1, maxval=50, group=bos_group)
+int bos_sw3 = input.int(7, 'BOS Swing Length 3', minval=1, maxval=50, group=bos_group)
+bool bos_hl = input.bool(false, 'Break On High And Low', group=bos_group, tooltip='Off: a break needs a close past the swing. On: a wick past the swing is enough. Judged on closed candles only.')
+bool bos_swings = input.bool(false, 'Show Higher Highs And Lows', group=bos_group, tooltip='HH, HL, LH and LL labels on the confirmed swings. Off by default.')
+string bos_style_in = input.string('Solid', 'BOS Line Style', options=['Solid', 'Dashed', 'Dotted'], group=bos_group)
+int bos_width = input.int(1, 'BOS Line Width', minval=1, maxval=4, group=bos_group)
+string bos_size_in = input.string('Small', 'BOS Text Size', options=['Tiny', 'Small', 'Normal'], group=bos_group)
+color bos_bull = input.color(#2ECC71, 'Bullish BOS And MSS', group=bos_group, inline='bosc')
+color bos_bear = input.color(#FF5252, 'Bearish BOS And MSS', group=bos_group, inline='bosc')
+bool bos_tag = input.bool(false, 'Tag Zones Near A Break', group=bos_group, tooltip='Off by default. On: a drawn zone gets a note when a BOS or MSS line sits inside it or within the distance below, or when the zone is the origin the break left from. This is a note only. The 20 point score and the GO rules do not use it.')
+float bos_near = input.float(1.0, 'Zone Near A Break Within (x typical body)', minval=0.0, step=0.5, group=bos_group, tooltip='How close a zone must sit to a BOS or MSS price to get the note, in typical bodies of the zone timeframe. 1 = within one typical body, or the break price is inside the zone.')
 // the score a GO needs: higher when the Low timeframe is under 1 hour (see scalp_min)
 int go_min = timeframe.in_seconds(TF0) < 3600 ? scalp_min : alert_min
 // EMA agreement only gates a GO when the Low timeframe is under 1 hour. Backtested 2026-11-23 on first touches of fresh
@@ -289,6 +309,19 @@ detect(bool is_supply, int k, float yard) =>
             if is_supply ? high[q] > high[w_off] : low[q] < low[w_off]
                 w_off := q
         int first = math.max(e_off, w_off)
+        // a pause candle (body under half its range) right before the turn, straight after a strong move in (body most of
+        // its range, at least 3x the pause candle's), stays in the base when its range overlaps the next candle's by a
+        // quarter: it is the pause, not the move in (Jay, BTC 1H 2026-11-29 04:00 doji after the 03:00 drop, 58194-58668;
+        // zone_struct.py, all 19 marked zones pass)
+        int pq = first + 1
+        if pq <= k + base_max and not na(close[pq + 1])
+            float rp = math.max(high[pq] - low[pq], syminfo.mintick)
+            float rf = math.max(high[first] - low[first], syminfo.mintick)
+            float ovp = math.min(high[pq], high[first]) - math.max(low[pq], low[first])
+            float bp = math.abs(close[pq] - open[pq])
+            float bprev = math.abs(close[pq + 1] - open[pq + 1])
+            if bp < 0.5 * rp and ovp >= 0.25 * math.min(rp, rf) and bprev >= 0.45 * (high[pq + 1] - low[pq + 1]) and bprev >= 3 * bp
+                first := pq
         float b_hi = na
         float b_lo = na
         float w_hi = na
@@ -302,6 +335,13 @@ detect(bool is_supply, int k, float yard) =>
             w_hi := na(w_hi) ? high[q] : math.max(w_hi, high[q])
             w_lo := na(w_lo) ? low[q] : math.min(w_lo, low[q])
             if math.abs(close[q] - open[q]) < 0.5 * (high[q] - low[q])
+                pause := true
+        // a one candle base that is small next to both legs (body at most a third of the move in's and of the move out's)
+        // is a pause too, even when it is mostly body (Jay, BTC 5M 2026-11-29 13:20 red candle between two legs up,
+        // 60304.61-60361.77; zone_struct.py, all 20 marked zones pass)
+        if not pause and first == k + 1 and not na(close[first + 1])
+            float b1 = math.abs(close[first] - open[first])
+            if b1 <= math.abs(close[first + 1] - open[first + 1]) / 3 and b1 <= math.abs(close[k] - open[k]) / 3
                 pause := true
         // the candle right before the move out is base only if it is not itself travelling against the rest of the
         // base (then the move out started there: BTC 5M 06:20 under the 05:55-06:15 supply)
@@ -497,7 +537,7 @@ tf_pack() =>
 //-----------------------------------------------------------------------------
 // DATA REQUESTS
 // Higher or equal timeframes use request.security. Lower timeframes (for example
-// Daily zones on a Weekly chart) use request.security_lower_tf. A slot that does
+// Low timeframe zones on a higher chart) use request.security_lower_tf. A slot that does
 // not apply just requests the chart timeframe and is ignored later.
 //-----------------------------------------------------------------------------
 string tf_d_hi = mode_d == 1 ? TF0 : timeframe.period
@@ -1040,7 +1080,17 @@ method size_all(array<Zone> zones, int slot, int right_time) =>
             // confirmed), so the right side holds only the chart timeframe's entry zones; Extend runs them to the margin
             if use_auto and (slot == 1 or slot == 2)
                 int r = ext_old ? right_time : na(z.e_t) ? z.ct : z.e_t
-                b.set_xloc(z.lt, math.max(r, z.lt + 3 * chart_sec * 1000), xloc.bar_time)
+                int l0 = z.lt
+                r := math.max(r, l0 + 3 * chart_sec * 1000)
+                // a zone that formed (and was first retested) long before the recent candles is drawn just left of them
+                // instead, zone width candles wide ending 20 candles back, so a tagged zone always has its box in view (BTC 4H
+                // Weekly demands sat months off screen). A fixed spot, not the screen's edge: reading the visible range made
+                // the whole script recalculate on every scroll and the boxes jumped (Jay, v272)
+                int wd = zone_width(slot)
+                if not ext_old and bar_index > wd + 20 and r < time[wd + 20]
+                    l0 := time[wd + 20]
+                    r := time[20]
+                b.set_xloc(l0, r, xloc.bar_time)
             else if anchor_base
                 b.set_right(right_time)
             else
@@ -1133,7 +1183,7 @@ dup_lower(int slot, bool is_supply, box b, bool need_full) =>
                     break
     hit
 
-// Draw the nearest show_n zones on this side in full, the rest faint (Show All Valid Zones). White outline on the closest one if asked.
+// Draw the nearest show_n zones on this side in full, the rest faint (Dashed Zones). White outline on the closest one if asked.
 // With use_filter, a zone is eligible only if it overlaps one of the anchor boxes (the visible chart timeframe zones).
 // Returns the boxes that ended up visible.
 // True when the box overlaps at all (Jay: the slightest overlap is significant) a zone of the same side, touched two times or
@@ -1378,9 +1428,8 @@ if barstate.islast
     tgt_is_sup.clear()
     tgt_tags.clear()
     tgt_slots.clear()
-    // TARGET always marks the nearest Daily zones, on every chart. The Daily zones are where the entry
-    // is taken and where trend is scored, so the Weekly and Monthly charts outline the same Daily boxes
-    // the Daily chart does. Only when Daily is switched off does the chart timeframe take over.
+    // TARGET marks the nearest Low timeframe zones, on every chart. Those are the entry zones.
+    // Only when Low timeframe zones are switched off does the next shown timeframe take over.
     bool hl_d = highlight_nearest and show_d
     int anchor_slot = show_d ? 0 : show_w ? 1 : show_m ? 2 : 0
     bool hl_w = highlight_nearest and anchor_slot == 1
@@ -1405,8 +1454,8 @@ if barstate.islast
     else
         a_s := refresh(sup_m, true, 2, hl_m, a_s, false)
         a_d := refresh(dem_m, false, 2, hl_m, a_d, false)
-    // Daily is always drawn (it is the anchor unless switched off). Weekly below a Monthly chart is never
-    // drawn. Every other non-anchor timeframe follows the correlation rule.
+    // The Low timeframe is always drawn (it is the anchor unless switched off). A Mid timeframe below
+    // the chart is never drawn. Every other non-anchor timeframe follows the correlation rule.
     if anchor_slot != 0
         refresh(sup_d, true, 0, hl_d, a_s, corr_only)
         refresh(dem_d, false, 0, hl_d, a_d, corr_only)
@@ -1477,20 +1526,58 @@ if barstate.islast
     // the target's trade box already names it (+1H)
     while htf_tags.size() > 0
         htf_tags.pop().delete()
+    // one higher timeframe zone per side (Jay): the nearest to price (supply above, demand below, a zone holding price
+    // counts as zero); of the zones overlapping that one, the biggest. The rest stay hidden until price moves and another
+    // becomes the nearest, the way the entry targets shift
     if use_auto and show_htf and drawn_b.size() > 0
+        array<int> keep = array.from(-1, -1)
+        for sd = 0 to 1
+            float bd = na
+            int bi = -1
+            for i = 0 to drawn_b.size() - 1
+                int k = drawn_k.get(i)
+                if k >= 2 and k % 2 == sd
+                    box b = drawn_b.get(i)
+                    float d = sd == 0 ? (b.get_bottom() > close ? b.get_bottom() - close : b.get_top() >= close ? 0.0 : na) : (b.get_top() < close ? close - b.get_top() : b.get_bottom() <= close ? 0.0 : na)
+                    if not na(d) and (na(bd) or d < bd)
+                        bd := d
+                        bi := i
+            if bi >= 0
+                box nb = drawn_b.get(bi)
+                for i = 0 to drawn_b.size() - 1
+                    int k = drawn_k.get(i)
+                    box b = drawn_b.get(i)
+                    if k >= 2 and k % 2 == sd and b.get_top() >= nb.get_bottom() and b.get_bottom() <= nb.get_top() and b.get_top() - b.get_bottom() > drawn_b.get(bi).get_top() - drawn_b.get(bi).get_bottom()
+                        bi := i
+                keep.set(sd, bi)
         for i = 0 to drawn_b.size() - 1
             int k = drawn_k.get(i)
-            if k >= 2 and drawn_full.get(i)
+            if k >= 2 and i == keep.get(k % 2)
                 box b = drawn_b.get(i)
                 bool on_tgt = false
                 if tgt_zones.size() > 0
                     for tz in tgt_zones
                         if b.get_top() >= tz.b.get_bottom() and b.get_bottom() <= tz.b.get_top()
                             on_tgt := true
-                if not on_tgt
-                    bool sp = k % 2 == 0
-                    string txt = tf_name(slot_tf(int(k / 2))) + (sp ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick)
+                bool sp = k % 2 == 0
+                string txt = tf_name(slot_tf(int(k / 2))) + (sp ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick)
+                // on a target the margin holds the trade box, so the tag sits on the zone's own box instead: its top left
+                // corner for supply, bottom left for demand (Jay)
+                if on_tgt
+                    htf_tags.push(label.new(b.get_left(), sp ? b.get_top() : b.get_bottom(), txt, xloc=xloc.bar_time, style=sp ? label.style_label_lower_left : label.style_label_upper_left, color=color.new(color.black, 25), textcolor=sp ? #FF5252 : #2ECC71, size=size.small))
+                else
                     htf_tags.push(label.new(bar_index + 6, (b.get_top() + b.get_bottom()) / 2, txt, xloc=xloc.bar_index, style=label.style_label_left, color=color.new(color.black, 25), textcolor=sp ? #FF5252 : #2ECC71, size=size.small))
+        // hide the others and take them off the drawn list (no ALSO HERE, no gap marks)
+        for i = drawn_b.size() - 1 to 0
+            int k = drawn_k.get(i)
+            if k >= 2 and i != keep.get(k % 2)
+                box b = drawn_b.get(i)
+                b.set_bgcolor(color.new(color.black, 100))
+                b.set_border_color(color.new(color.black, 100))
+                b.set_text("")
+                drawn_b.remove(i)
+                drawn_k.remove(i)
+                drawn_full.remove(i)
 
 //-----------------------------------------------------------------------------
 // TREND STATE
@@ -1958,7 +2045,227 @@ if barstate.islast
                     for q = k + 1 to 7
                         if tl_px.get(q) == v
                             txt += " / " + tl_nm.get(q)
-                tl_labels.push(label.new(bar_index + 5, v, txt + " " + str.tostring(v, format.mintick), style=label.style_label_lower_right, color=color.new(color.black, 30), textcolor=k % 2 == 0 ? tl_col_up : tl_col_dn, size=size.small))
+                tl_labels.push(label.new(bar_index + 6, v, txt + " " + str.tostring(v, format.mintick), style=label.style_label_lower_left, color=color.new(color.black, 30), textcolor=k % 2 == 0 ? tl_col_up : tl_col_dn, size=size.small))
+
+//-----------------------------------------------------------------------------
+// MTF BREAK OF STRUCTURE AND MARKET STRUCTURE SHIFT
+// Optional. Swings confirm after the swing length on each side, so a swing does not move once printed.
+// A break is judged on a closed candle of that timeframe. Higher timeframes are read after their candle closes.
+// BOS: the break continues the last break. MSS: the break goes the other way.
+// These lines are the break itself. Trend Change Lines stay the live control point of the scored trend.
+// Oppositional structure stays a zone rule: the move out closed through an opposing zone. It is not this break.
+//-----------------------------------------------------------------------------
+bos_line_style(string s) =>
+    s == 'Dashed' ? line.style_dashed : s == 'Dotted' ? line.style_dotted : line.style_solid
+
+bos_text_size(string s) =>
+    s == 'Tiny' ? size.tiny : s == 'Normal' ? size.normal : size.small
+
+bos_tf_name(string tf) =>
+    tf_name(tf == '' ? timeframe.period : tf)
+
+// Returns the break and the swing confirmed on this closed candle of the requested timeframe.
+// brk_kind 1 = BOS, 2 = MSS. sw_kind 1 HH, 2 LH, 3 HL, 4 LL.
+bos_pack(int swing_len, bool use_hl) =>
+    float ph = ta.pivothigh(high, swing_len, swing_len)
+    float pl = ta.pivotlow(low, swing_len, swing_len)
+    var float prev_h = na
+    var float prev_l = na
+    var int prev_h_t = na
+    var int prev_l_t = na
+    var bool high_live = false
+    var bool low_live = false
+    var int last_break = 0
+    int brk_t = 0
+    float brk_px = na
+    int brk_side = 0
+    int brk_kind = 0
+    int sw_t0 = 0
+    int sw_t = 0
+    float sw_px = na
+    int sw_kind = 0
+    float org_px = na
+    if barstate.isconfirmed
+        if not na(ph)
+            sw_kind := na(prev_h) or ph >= prev_h ? 1 : 2
+            sw_px := ph
+            sw_t := time[swing_len]
+            prev_h := ph
+            prev_h_t := time[swing_len]
+            high_live := true
+        if not na(pl)
+            sw_kind := na(prev_l) or pl >= prev_l ? 3 : 4
+            sw_px := pl
+            sw_t := time[swing_len]
+            prev_l := pl
+            prev_l_t := time[swing_len]
+            low_live := true
+        float up_px = use_hl ? high : close
+        float dn_px = use_hl ? low : close
+        if high_live and not na(prev_h) and up_px > prev_h
+            brk_t := time
+            brk_px := prev_h
+            brk_side := 1
+            brk_kind := last_break == -1 ? 2 : 1
+            sw_t0 := prev_h_t
+            org_px := prev_l
+            high_live := false
+            last_break := 1
+        if low_live and not na(prev_l) and dn_px < prev_l
+            brk_t := time
+            brk_px := prev_l
+            brk_side := -1
+            brk_kind := last_break == 1 ? 2 : 1
+            sw_t0 := prev_l_t
+            org_px := prev_h
+            low_live := false
+            last_break := -1
+    [brk_t, brk_px, brk_side, brk_kind, sw_t0, org_px, sw_t, sw_px, sw_kind]
+
+string bos_r1 = bos_tf1 == '' ? timeframe.period : bos_tf1
+string bos_r2 = bos_tf2 == '' ? timeframe.period : bos_tf2
+string bos_r3 = bos_tf3 == '' ? timeframe.period : bos_tf3
+bool bos_need = show_bos or bos_tag
+bool bos_lo_1 = timeframe.in_seconds(bos_r1) < chart_sec
+bool bos_lo_2 = timeframe.in_seconds(bos_r2) < chart_sec
+bool bos_lo_3 = timeframe.in_seconds(bos_r3) < chart_sec
+string bos_ltf1 = bos_lo_1 ? bos_r1 : timeframe.period
+string bos_ltf2 = bos_lo_2 ? bos_r2 : timeframe.period
+string bos_ltf3 = bos_lo_3 ? bos_r3 : timeframe.period
+int bos_lo1 = bos_lo_1 ? 300 : 5
+int bos_lo2 = bos_lo_2 ? 300 : 5
+int bos_lo3 = bos_lo_3 ? 300 : 5
+
+[b1_t, b1_px, b1_sd, b1_kd, b1_t0, b1_og, b1_st, b1_sp, b1_sk] = request.security(syminfo.tickerid, bos_r1, bos_pack(bos_sw1, bos_hl), lookahead=barmerge.lookahead_off)
+[b2_t, b2_px, b2_sd, b2_kd, b2_t0, b2_og, b2_st, b2_sp, b2_sk] = request.security(syminfo.tickerid, bos_r2, bos_pack(bos_sw2, bos_hl), lookahead=barmerge.lookahead_off)
+[b3_t, b3_px, b3_sd, b3_kd, b3_t0, b3_og, b3_st, b3_sp, b3_sk] = request.security(syminfo.tickerid, bos_r3, bos_pack(bos_sw3, bos_hl), lookahead=barmerge.lookahead_off)
+[b1_t_a, b1_px_a, b1_sd_a, b1_kd_a, b1_t0_a, b1_og_a, b1_st_a, b1_sp_a, b1_sk_a] = request.security_lower_tf(syminfo.tickerid, bos_ltf1, bos_pack(bos_sw1, bos_hl), calc_bars_count=bos_lo1)
+[b2_t_a, b2_px_a, b2_sd_a, b2_kd_a, b2_t0_a, b2_og_a, b2_st_a, b2_sp_a, b2_sk_a] = request.security_lower_tf(syminfo.tickerid, bos_ltf2, bos_pack(bos_sw2, bos_hl), calc_bars_count=bos_lo2)
+[b3_t_a, b3_px_a, b3_sd_a, b3_kd_a, b3_t0_a, b3_og_a, b3_st_a, b3_sp_a, b3_sk_a] = request.security_lower_tf(syminfo.tickerid, bos_ltf3, bos_pack(bos_sw3, bos_hl), calc_bars_count=bos_lo3)
+
+var array<int> bos_tf = array.new<int>()
+var array<int> bos_t0 = array.new<int>()
+var array<int> bos_t1 = array.new<int>()
+var array<float> bos_px = array.new<float>()
+var array<int> bos_side = array.new<int>()
+var array<int> bos_kind = array.new<int>()
+var array<float> bos_org = array.new<float>()
+var array<int> bos_sw_tf = array.new<int>()
+var array<int> bos_sw_t = array.new<int>()
+var array<float> bos_sw_px = array.new<float>()
+var array<int> bos_sw_kd = array.new<int>()
+var int bos_seen1 = 0
+var int bos_seen2 = 0
+var int bos_seen3 = 0
+var int bos_swseen1 = 0
+var int bos_swseen2 = 0
+var int bos_swseen3 = 0
+var bool bos_bull_now = false
+var bool bos_bear_now = false
+
+bos_push(int slot, int t0, int t1, float px, int side, int kind, float org) =>
+    if t1 != 0 and not na(px) and not na(t0)
+        bos_tf.push(slot)
+        bos_t0.push(t0)
+        bos_t1.push(t1)
+        bos_px.push(px)
+        bos_side.push(side)
+        bos_kind.push(kind)
+        bos_org.push(org)
+        if bos_tf.size() > 36
+            bos_tf.shift()
+            bos_t0.shift()
+            bos_t1.shift()
+            bos_px.shift()
+            bos_side.shift()
+            bos_kind.shift()
+            bos_org.shift()
+
+bos_push_sw(int slot, int t, float px, int kind) =>
+    if t != 0 and not na(px) and kind != 0
+        bos_sw_tf.push(slot)
+        bos_sw_t.push(t)
+        bos_sw_px.push(px)
+        bos_sw_kd.push(kind)
+        if bos_sw_tf.size() > 36
+            bos_sw_tf.shift()
+            bos_sw_t.shift()
+            bos_sw_px.shift()
+            bos_sw_kd.shift()
+
+bos_take(int slot, bool lower, int seen, int swseen, int brk_t, float brk_px, int brk_side, int brk_kind, int sw_t0, float org_px, int sw_t, float sw_px, int sw_kind, array<int> a_t, array<float> a_px, array<int> a_sd, array<int> a_kd, array<int> a_t0, array<float> a_og, array<int> a_st, array<float> a_sp, array<int> a_sk) =>
+    int seen_n = seen
+    int sw_n = swseen
+    bool bull = false
+    bool bear = false
+    if lower
+        if a_t.size() > 0
+            for i = 0 to a_t.size() - 1
+                if a_t.get(i) != 0 and a_t.get(i) != seen_n
+                    bos_push(slot, a_t0.get(i), a_t.get(i), a_px.get(i), a_sd.get(i), a_kd.get(i), a_og.get(i))
+                    seen_n := a_t.get(i)
+                    bull := bull or a_sd.get(i) == 1
+                    bear := bear or a_sd.get(i) == -1
+                if a_st.get(i) != 0 and a_st.get(i) != sw_n
+                    bos_push_sw(slot, a_st.get(i), a_sp.get(i), a_sk.get(i))
+                    sw_n := a_st.get(i)
+    else
+        if brk_t != 0 and brk_t != seen_n
+            bos_push(slot, sw_t0, brk_t, brk_px, brk_side, brk_kind, org_px)
+            seen_n := brk_t
+            bull := brk_side == 1
+            bear := brk_side == -1
+        if sw_t != 0 and sw_t != sw_n
+            bos_push_sw(slot, sw_t, sw_px, sw_kind)
+            sw_n := sw_t
+    [seen_n, sw_n, bull, bear]
+
+if bos_need
+    bos_bull_now := false
+    bos_bear_now := false
+    [s1, w1, u1, d1] = bos_take(1, bos_lo_1, bos_seen1, bos_swseen1, b1_t, b1_px, b1_sd, b1_kd, b1_t0, b1_og, b1_st, b1_sp, b1_sk, b1_t_a, b1_px_a, b1_sd_a, b1_kd_a, b1_t0_a, b1_og_a, b1_st_a, b1_sp_a, b1_sk_a)
+    bos_seen1 := s1
+    bos_swseen1 := w1
+    bos_bull_now := bos_bull_now or u1
+    bos_bear_now := bos_bear_now or d1
+    if bos_use2
+        [s2, w2, u2, d2] = bos_take(2, bos_lo_2, bos_seen2, bos_swseen2, b2_t, b2_px, b2_sd, b2_kd, b2_t0, b2_og, b2_st, b2_sp, b2_sk, b2_t_a, b2_px_a, b2_sd_a, b2_kd_a, b2_t0_a, b2_og_a, b2_st_a, b2_sp_a, b2_sk_a)
+        bos_seen2 := s2
+        bos_swseen2 := w2
+        bos_bull_now := bos_bull_now or u2
+        bos_bear_now := bos_bear_now or d2
+    if bos_use3
+        [s3, w3, u3, d3] = bos_take(3, bos_lo_3, bos_seen3, bos_swseen3, b3_t, b3_px, b3_sd, b3_kd, b3_t0, b3_og, b3_st, b3_sp, b3_sk, b3_t_a, b3_px_a, b3_sd_a, b3_kd_a, b3_t0_a, b3_og_a, b3_st_a, b3_sp_a, b3_sk_a)
+        bos_seen3 := s3
+        bos_swseen3 := w3
+        bos_bull_now := bos_bull_now or u3
+        bos_bear_now := bos_bear_now or d3
+
+bos_slot_tf(int slot) =>
+    slot == 1 ? bos_r1 : slot == 2 ? bos_r2 : bos_r3
+
+// Note for a zone: a break price inside or close to it, or the zone is where that break started.
+bos_note(bool is_supply, float top, float btm, float yard) =>
+    string note = ''
+    if bos_tag and bos_tf.size() > 0 and not na(yard) and yard > 0
+        float reach = bos_near * yard
+        for i = bos_tf.size() - 1 to 0
+            float px = bos_px.get(i)
+            float gap = px >= btm and px <= top ? 0.0 : px < btm ? btm - px : px - top
+            string nm = bos_tf_name(bos_slot_tf(bos_tf.get(i)))
+            string kd = bos_kind.get(i) == 2 ? 'MSS' : 'BOS'
+            if gap <= reach and not str.contains(note, nm + ' ' + kd)
+                note += (note == '' ? '' : ', ') + nm + ' ' + kd + ' at ' + str.tostring(px, format.mintick)
+            float org = bos_org.get(i)
+            bool origin = not na(org) and ((not is_supply and bos_side.get(i) == 1 and math.abs(top - org) <= reach) or (is_supply and bos_side.get(i) == -1 and math.abs(btm - org) <= reach))
+            if origin and not str.contains(note, 'origin of ' + nm)
+                note += (note == '' ? '' : ', ') + 'origin of ' + nm + ' ' + kd
+            if str.length(note) > 80
+                break
+    note
+
+alertcondition(bos_bull_now, 'Bullish BOS or MSS', '{{ticker}}: a bullish break of structure or market structure shift closed')
+alertcondition(bos_bear_now, 'Bearish BOS or MSS', '{{ticker}}: a bearish break of structure or market structure shift closed')
 
 //-----------------------------------------------------------------------------
 // SETUP SCORE AND ALERTS
@@ -1982,6 +2289,23 @@ swing_zone(array<Zone> zones, bool is_supply, float ext, float span) =>
                 best := b
     best
 
+// A newer zone of the same timeframe that formed inside the range (between the two ends, on the correct side of price):
+// price reaches it first, so the range end moves to it (Jay, BTC 2M 2026-11-29: a newer 1H demand 59146-59447 sat
+// between the 0% at 59017 and the 25%). The one nearest price wins
+newer_inside(array<Zone> zones, bool is_supply, box anchor, float hi, float lo) =>
+    box best = anchor
+    if zones.size() > 0 and not na(anchor) and not na(hi) and not na(lo)
+        for i = 0 to zones.size() - 1
+            Zone z = zones.get(i)
+            box b = z.b
+            float edge = is_supply ? b.get_bottom() : b.get_top()
+            bool side_ok = is_supply ? b.get_top() > close : b.get_bottom() < close
+            bool inside = edge > lo and edge < hi
+            float be = is_supply ? best.get_bottom() : best.get_top()
+            if not z.retired and not z.rr and side_ok and inside and b.get_left() > anchor.get_left() and (is_supply ? edge < be : edge > be)
+                best := b
+    best
+
 // The range: drawn zone to zone over the High timeframe's last swing high and swing low (see fib_pack): 100% at the
 // inner (bottom) edge of the supply zone nearest the swing high, 0% at the inner (top) edge of the demand zone nearest
 // the swing low. The zone is taken from the High timeframe, else the Mid timeframe; only with no zone of that side on
@@ -2001,6 +2325,12 @@ range_levels() =>
         d_tf := tf_name(TF1)
     float hi = na(s) ? fib_hi : s.get_bottom()
     float lo = na(d) ? fib_lo : d.get_top()
+    if not na(d)
+        d := newer_inside(d_tf == tf_name(TF2) ? dem_m : dem_w, false, d, hi, lo)
+        lo := d.get_top()
+    if not na(s)
+        s := newer_inside(s_tf == tf_name(TF2) ? sup_m : sup_w, true, s, hi, lo)
+        hi := s.get_bottom()
     string hi_nm = na(s) ? tf_name(TF2) + " swing high" : s_tf + " supply"
     string lo_nm = na(d) ? tf_name(TF2) + " swing low" : d_tf + " demand"
     int hi_t = na(s) ? fib_hi_t : s.get_left()
@@ -2160,7 +2490,8 @@ if barstate.islast
         be_now := be_now or (s_tr == 2 and s_tr_prev == 1)
         exit_now := exit_now or (s_tr >= 3 and s_tr_prev >= 1 and s_tr_prev <= 2)
         s_tr_prev := s_tr
-        mark_target(tgt_sup_slot, true, tgt_sup, tgt_sup_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + s_et + (s_trt != "" ? "\n" + s_trt : "") + (tp_line(tgt_sup, true, rr) != "" ? "\n" + tp_line(tgt_sup, true, rr) : "") + (lvl_line(tgt_sup, true, rr) != "" ? "\n" + lvl_line(tgt_sup, true, rr) : ""), s_ent, s_go, tot)
+        string s_bos = bos_note(true, tgt_sup.b.get_top(), tgt_sup.b.get_bottom(), slot_yard.get(tgt_sup_slot))
+        mark_target(tgt_sup_slot, true, tgt_sup, tgt_sup_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + s_et + (s_trt != "" ? "\n" + s_trt : "") + (tp_line(tgt_sup, true, rr) != "" ? "\n" + tp_line(tgt_sup, true, rr) : "") + (lvl_line(tgt_sup, true, rr) != "" ? "\n" + lvl_line(tgt_sup, true, rr) : "") + (s_bos != "" ? "\nBREAK: " + s_bos : ""), s_ent, s_go, tot)
         s_json := setup_json(tgt_sup, true, tgt_sup_slot, tgt_sup_tag, tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, s_go, s_ent, s_en)
     if not na(tgt_dem)
         box opp = na
@@ -2186,7 +2517,8 @@ if barstate.islast
         be_now := be_now or (d_tr == 2 and d_tr_prev == 1)
         exit_now := exit_now or (d_tr >= 3 and d_tr_prev >= 1 and d_tr_prev <= 2)
         d_tr_prev := d_tr
-        mark_target(tgt_dem_slot, false, tgt_dem, tgt_dem_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + d_et + (d_trt != "" ? "\n" + d_trt : "") + (tp_line(tgt_dem, false, rr) != "" ? "\n" + tp_line(tgt_dem, false, rr) : "") + (lvl_line(tgt_dem, false, rr) != "" ? "\n" + lvl_line(tgt_dem, false, rr) : ""), d_ent, d_go, tot)
+        string d_bos = bos_note(false, tgt_dem.b.get_top(), tgt_dem.b.get_bottom(), slot_yard.get(tgt_dem_slot))
+        mark_target(tgt_dem_slot, false, tgt_dem, tgt_dem_tag, (show_score ? score_line(tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, r_top, r_btm, r_top_nm, r_btm_nm, spl) + "\n" : "") + d_et + (d_trt != "" ? "\n" + d_trt : "") + (tp_line(tgt_dem, false, rr) != "" ? "\n" + tp_line(tgt_dem, false, rr) : "") + (lvl_line(tgt_dem, false, rr) != "" ? "\n" + lvl_line(tgt_dem, false, rr) : "") + (d_bos != "" ? "\nBREAK: " + d_bos : ""), d_ent, d_go, tot)
         d_json := setup_json(tgt_dem, false, tgt_dem_slot, tgt_dem_tag, tot, a1, a2, a3, a4, a5, a6, a7, rr, mr, rp, onm, d_go, d_ent, d_en)
     if not na(tgt_sup) and not na(tgt_dem)
         float s_edge = tgt_sup.b.get_bottom()
@@ -2207,61 +2539,36 @@ alertcondition(be_now, "Move stop to breakeven", "{{ticker}}: the target zone tr
 alertcondition(exit_now, "9 EMA exit", "{{ticker}}: the target zone trade is done (9 EMA exit or stop)")
 alertcondition(approach_now, "Price near a target zone", "{{ticker}}: price has covered most of the way to the next target zone")
 
-//-----------------------------------------------------------------------------
-// ZIG ZAG AND SWING LABELS (chart timeframe only)
-//-----------------------------------------------------------------------------
-float n_ph = ta.pivothigh(high, zz_len, zz_right)
-float n_pl = ta.pivotlow(low, zz_len, zz_right)
-
-if show_labels
-    if not na(n_ph)
-        label.new(bar_index[zz_right], n_ph, "High", style=label.style_label_down, color=color.new(color.white, 100), textcolor=label_color, size=size.tiny)
-    if not na(n_pl)
-        label.new(bar_index[zz_right], n_pl, "Low", style=label.style_label_up, color=color.new(color.white, 100), textcolor=label_color, size=size.tiny)
-
-var line zz_line = na
-var float last_zz_price = 0.0
-var bool dir_up = false
-
-if bar_index == 0
-    last_zz_price := close
-
-if show_zigzag
-    bool is_high = not na(n_ph)
-    bool is_low = not na(n_pl)
-
-    if dir_up and is_high
-        if n_ph > last_zz_price
-            last_zz_price := n_ph
-            if not na(zz_line)
-                zz_line.set_xy2(bar_index[zz_right], last_zz_price)
-
-    else if dir_up and is_low
-        dir_up := false
-        last_zz_price := n_pl
-        if not na(zz_line)
-            zz_line := line.new(zz_line.get_x2(), zz_line.get_y2(), bar_index[zz_right], last_zz_price, color=zigzag_color, width=2)
-
-    else if not dir_up and is_low
-        if n_pl < last_zz_price
-            last_zz_price := n_pl
-            if not na(zz_line)
-                zz_line.set_xy2(bar_index[zz_right], last_zz_price)
-
-    else if not dir_up and is_high
-        dir_up := true
-        last_zz_price := n_ph
-        if not na(zz_line)
-            zz_line := line.new(zz_line.get_x2(), zz_line.get_y2(), bar_index[zz_right], last_zz_price, color=zigzag_color, width=2)
-
-    if na(zz_line) and (is_high or is_low)
-        zz_line := line.new(bar_index, close, bar_index[zz_right], is_high ? n_ph : n_pl, color=zigzag_color, width=2)
+// (the chart zig zag and swing labels were removed 2026-11-29 to stay under TradingView's compiled size limit; their
+// inputs are kept so the other settings keep their positions)
 
 //-----------------------------------------------------------------------------
 // HIGH TIMEFRAME FIB RANGE (drawn on the last bar)
 //-----------------------------------------------------------------------------
 // drawn as flat boxes, not lines: boxes are painted above lines, and a box made after the zone boxes is painted above
 // them, so the 0% and 100% lines stay bold where they sit on a zone's edge
+// Fib end zones (Jay): every zone, any timeframe, around the two ends of the range is drawn, whatever the Higher TF
+// Zones toggle, the one zone per side rule or the nearest count, and runs to the right margin: a stack of supply over
+// the 100% (or demand under the 0%) is seen before price trades into it. Around = any zone reaching between the end level and
+// a quarter of the range past it. Higher timeframe ones get a margin tag
+show_end_zones(array<Zone> zs, bool is_supply, int slot, float lv, float far, int t1) =>
+    if zs.size() > 0
+        [w, tr, nm] = zone_style(slot)
+        color base = zone_color(slot, is_supply)
+        for z in zs
+            box b = z.b
+            bool near = is_supply ? b.get_top() > lv and b.get_bottom() <= far : b.get_bottom() < lv and b.get_top() >= far
+            bool shown = drawn_b.indexof(b) >= 0
+            if near and not z.rr
+                b.set_bgcolor(color.new(base, tr))
+                b.set_border_color(base)
+                b.set_border_style(line.style_solid)
+                // chart timeframe boxes are placed by bar index and already reach the margin; higher ones are placed by time
+                if slot > 0
+                    b.set_right(math.max(b.get_right(), t1))
+                if slot > 0 and not shown
+                    htf_tags.push(label.new(bar_index + 6, (b.get_top() + b.get_bottom()) / 2, nm + (is_supply ? " SUPPLY " : " DEMAND ") + str.tostring(b.get_bottom(), format.mintick) + " - " + str.tostring(b.get_top(), format.mintick), xloc=xloc.bar_index, style=label.style_label_left, color=color.new(color.black, 25), textcolor=is_supply ? #FF5252 : #2ECC71, size=size.small))
+
 var array<box> fib_lines = array.new<box>()
 var array<label> fib_labels = array.new<label>()
 if barstate.islast
@@ -2273,12 +2580,17 @@ if barstate.islast
     if show_fib and not na(rg_hi) and not na(rg_lo) and rg_hi > rg_lo
         int t0 = math.min(rg_hi_t, rg_lo_t)
         int t1 = time + 5 * timeframe.in_seconds() * 1000
-        // Jay's fib: 0, 25, 75 and 100% (no 50% line)
+        // Jay's fib (his drawing, Nov 29): four lines between the two end zones. 100% on the supply's bottom edge, 0% on
+        // the demand's top edge, 25% and 75% between; the zones stay shaded boxes outside the range
         for lv in array.from(0.0, 0.25, 0.75, 1.0)
             float p = rg_lo + lv * (rg_hi - rg_lo)
             color col = lv == 1.0 ? color.new(#FF6B6B, 0) : lv == 0.0 ? color.new(#2ECC71, 0) : color.new(#F5C542, 0)
             fib_lines.push(box.new(t0, p, t1, p, xloc=xloc.bar_time, border_color=col, border_width=lv == 0.0 or lv == 1.0 ? 4 : 3, border_style=line.style_solid, bgcolor=color.new(col, 100)))
-            fib_labels.push(label.new(t0, p, tf_name(TF2) + " " + str.tostring(lv * 100, "#") + "%" + (lv == 1.0 ? " (" + rg_hi_nm + " " + str.tostring(rg_hi, format.mintick) + ")" : lv == 0.0 ? " (" + rg_lo_nm + " " + str.tostring(rg_lo, format.mintick) + ")" : ""), xloc=xloc.bar_time, style=label.style_label_lower_left, color=color.new(color.white, 100), textcolor=col, size=size.small))
+            fib_labels.push(label.new(t0, p, tf_name(TF2) + " " + str.tostring(lv * 100, "#") + "%" + (lv == 1.0 ? " (" + rg_hi_nm + (str.contains(rg_hi_nm, "supply") ? " bottom " : " ") + str.tostring(rg_hi, format.mintick) + ")" : lv == 0.0 ? " (" + rg_lo_nm + (str.contains(rg_lo_nm, "demand") ? " top " : " ") + str.tostring(rg_lo, format.mintick) + ")" : ""), xloc=xloc.bar_time, style=label.style_label_lower_left, color=color.new(color.white, 100), textcolor=col, size=size.small))
+        float q = 0.25 * (rg_hi - rg_lo)
+        for sl = 0 to 2
+            show_end_zones(sl == 0 ? sup_d : sl == 1 ? sup_w : sup_m, true, sl, rg_hi, rg_hi + q, t1)
+            show_end_zones(sl == 0 ? dem_d : sl == 1 ? dem_w : dem_m, false, sl, rg_lo, rg_lo - q, t1)
 
 //-----------------------------------------------------------------------------
 // DAILY HIGHS AND LOWS (Jay): each finished day's high and low, solid until a later candle trades past it
@@ -2362,7 +2674,7 @@ if barstate.islast
                 dhl_lines.push(line.new(t0, v, t_end, v, xloc=xloc.bar_time, extend=extend.both, color=lc, width=na(hit) ? 2 : 1, style=today ? line.style_dashed : na(hit) ? line.style_solid : line.style_dotted))
                 // the name sits under the line at its right end (the trend change names sit above), text running left
                 string nm = tag + day + (side == 0 ? " HIGH " : " LOW ") + str.tostring(v, format.mintick) + (na(hit) ? "" : " (taken)")
-                dhl_labels.push(label.new(t_end, v, nm, xloc=xloc.bar_time, style=label.style_label_upper_right, color=color.new(color.black, 30), textcolor=lc, size=size.small))
+                dhl_labels.push(label.new(t_end + timeframe.in_seconds() * 1000, v, nm, xloc=xloc.bar_time, style=label.style_label_upper_left, color=color.new(color.black, 30), textcolor=lc, size=size.small))
 // price scale tags for today's and yesterday's high and low
 float yd_hi = dh_px.size() > 0 ? dh_px.last() : na
 float yd_lo = dl_px.size() > 0 ? dl_px.last() : na
@@ -2393,6 +2705,52 @@ if barstate.islast
                         gap_boxes.push(box.new(z.it, math.max(gx, edge), z.it + w_ms, math.min(gx, edge), xloc=xloc.bar_time, border_color=color.new(#FF8C00, 0), border_width=2, border_style=line.style_dotted, bgcolor=color.new(#FF8C00, 80)))
 
 //-----------------------------------------------------------------------------
+// BOS AND MSS DRAWINGS: rebuilt on the last bar from the breaks stored above
+//-----------------------------------------------------------------------------
+var array<line> bos_lines = array.new<line>()
+var array<label> bos_labels = array.new<label>()
+if barstate.islast
+    while bos_lines.size() > 0
+        bos_lines.pop().delete()
+    while bos_labels.size() > 0
+        bos_labels.pop().delete()
+    if show_bos and bos_tf.size() > 0
+        string sty = bos_style_in
+        for i = 0 to bos_tf.size() - 1
+            int slot = bos_tf.get(i)
+            bool use = slot == 1 or (slot == 2 and bos_use2) or (slot == 3 and bos_use3)
+            if use
+                color col = bos_side.get(i) == 1 ? bos_bull : bos_bear
+                int x1 = bos_t0.get(i)
+                int x2 = bos_t1.get(i)
+                float px = bos_px.get(i)
+                bos_lines.push(line.new(x1, px, x2, px, xloc=xloc.bar_time, color=col, width=bos_width, style=bos_line_style(sty)))
+                string txt = (bos_kind.get(i) == 2 ? 'MSS ' : 'BOS ') + bos_tf_name(bos_slot_tf(slot))
+                bos_labels.push(label.new(int(math.avg(x1, x2)), px, txt, xloc=xloc.bar_time, style=bos_side.get(i) == 1 ? label.style_label_down : label.style_label_up, color=color.new(color.black, 100), textcolor=col, size=bos_text_size(bos_size_in)))
+    if show_bos and bos_swings and bos_sw_tf.size() > 0
+        for i = 0 to bos_sw_tf.size() - 1
+            int slot = bos_sw_tf.get(i)
+            bool use = slot == 1 or (slot == 2 and bos_use2) or (slot == 3 and bos_use3)
+            if use
+                int kd = bos_sw_kd.get(i)
+                string txt = (kd == 1 ? 'HH ' : kd == 2 ? 'LH ' : kd == 3 ? 'HL ' : 'LL ') + bos_tf_name(bos_slot_tf(slot))
+                color col = kd == 1 or kd == 3 ? bos_bull : bos_bear
+                bos_labels.push(label.new(bos_sw_t.get(i), bos_sw_px.get(i), txt, xloc=xloc.bar_time, style=kd <= 2 ? label.style_label_down : label.style_label_up, color=color.new(color.black, 100), textcolor=col, size=bos_text_size(bos_size_in)))
+    if bos_tag and drawn_b.size() > 0
+        for i = 0 to drawn_b.size() - 1
+            box b = drawn_b.get(i)
+            int k = drawn_k.get(i)
+            int slot = int(k / 2)
+            bool is_sup = k % 2 == 0
+            float yard = slot_yard.get(slot)
+            string note = bos_note(is_sup, b.get_top(), b.get_bottom(), yard)
+            if note != ''
+                b.set_border_width(3)
+                if show_zone_info or not label_targets_only
+                    string old = b.get_text()
+                    b.set_text(old == '' ? note : old + ' | ' + note)
+
+//-----------------------------------------------------------------------------
 // ZONE LABELS ON TOP: the target trade boxes and the higher timeframe tags are copied last, so they are drawn over the
 // trend change and daily high / low names (a later label is drawn above an earlier one) and nothing reads mixed into them
 //-----------------------------------------------------------------------------
@@ -2407,6 +2765,45 @@ if barstate.islast
             label old = htf_tags.get(i)
             htf_tags.set(i, old.copy())
             old.delete()
+
+//-----------------------------------------------------------------------------
+// STANDBY: the base or doji candles that just closed at the live edge, walked back like detect() walks a base (each
+// candle sharing at least half its range with the next), so a zone can be drawn the moment a candle moves out of it
+//-----------------------------------------------------------------------------
+float sb_yard = ta.median(math.abs(close - open), typ_len)
+var box sb_box = na
+if barstate.islast
+    sb_box.delete()
+    sb_box := na
+    if show_sb
+        int sb_n = 0
+        float sb_hi = na
+        float sb_lo = na
+        float sb_bh = na
+        float sb_bl = na
+        for q = 1 to base_max
+            if na(close[q])
+                break
+            float rq = math.max(high[q] - low[q], syminfo.mintick)
+            float bq = math.abs(close[q] - open[q])
+            if not (bq < 0.5 * rq or bq <= 0.5 * sb_yard)
+                break
+            if q > 1
+                float rn = math.max(high[q - 1] - low[q - 1], syminfo.mintick)
+                if math.min(high[q], high[q - 1]) - math.max(low[q], low[q - 1]) < 0.5 * math.min(rq, rn)
+                    break
+            sb_n := q
+            sb_hi := na(sb_hi) ? high[q] : math.max(sb_hi, high[q])
+            sb_lo := na(sb_lo) ? low[q] : math.min(sb_lo, low[q])
+            sb_bh := na(sb_bh) ? math.max(open[q], close[q]) : math.max(sb_bh, math.max(open[q], close[q]))
+            sb_bl := na(sb_bl) ? math.min(open[q], close[q]) : math.min(sb_bl, math.min(open[q], close[q]))
+        if sb_n > 0
+            // the candle now forming is the move out once it trades past the base's bodies its own way: the box turns
+            // into the zone it would make (wick to body), live, until that candle closes and the real zone is drawn
+            bool up = close > sb_bh and close > open
+            bool dn = close < sb_bl and close < open
+            color sc = up ? color.new(color.green, 0) : dn ? color.new(color.red, 0) : color.new(#3A3D47, 0)
+            sb_box := box.new(bar_index - sb_n, dn ? sb_hi : up ? sb_bh : sb_hi, bar_index + 2, dn ? sb_bl : sb_lo, border_color=sc, border_width=1, border_style=line.style_dashed, bgcolor=color.new(sc, 65), text=up ? 'FORMING DEMAND' : dn ? 'FORMING SUPPLY' : 'STANDBY', text_color=sc, text_size=size.tiny, text_halign=text.align_right, text_valign=text.align_top)
 
 
 //-----------------------------------------------------------------------------
